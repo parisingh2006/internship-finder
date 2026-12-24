@@ -9,19 +9,22 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 IST = timezone(timedelta(hours=5, minutes=30))
-HEADERS = {"User-Agent": "DirectATS-Internship-Finder/9.0 (github.com/parisingh2006)"}
+HEADERS = {"User-Agent": "DirectATS-Internship-Finder/10.0 (github.com/parisingh2006)"}
 TIMEOUT = 12
-MAX_AGE_DAYS = 90
+MAX_AGE_DAYS = 120
 
-# Optional public community JSON feeds (covers Google, Microsoft, Apple, Amazon, etc.)
+# Verified public community JSON feeds (covers FAANG+, Big Tech, finance & global roles)
 COMMUNITY_FEEDS = [
     (
         "Simplify2027",
         "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json",
     ),
+    (
+        "SarthzkTracker",
+        "https://raw.githubusercontent.com/Sarthzk/internship-tracker/main/data/listings.json",
+    ),
 ]
 
-# Companies known to occasionally hire international/2nd-year undergrads or sponsor visas
 KNOWN_FRIENDLY = {
     "google", "microsoft", "amazon", "apple", "atlassian", "rubrik", "stripe",
     "databricks", "mongodb", "figma", "razorpay", "phonepe", "cred", "meesho",
@@ -80,7 +83,7 @@ INTERN_RE = re.compile(
     re.I,
 )
 EXCLUDE_RE = re.compile(
-    r"\b(phd|ph\.d|doctorate|ms/phd|mba\b|master'?s\s+only|high\s+school|marketing|sales|recruiter|recruiting|talent\s+acquisition|hr\b|human\s+resources|people\s+(partner|ops|operations|relations|experience)|legal|counsel|tax\b|accounting|accountant|audit\b|finance\s+(intern|analyst)|financial\s+(analyst|reporting)|treasury|payroll|communications|public\s+relations|social\s+media|graphic\s+design|product\s+design|content\s+design|motion\s+design|video\s+production|animator|fashion|merchandising|copywriter|content\s+writer|event|facilities|office\s+manager|supply\s+chain|logistics|mechanical|industrialization|electroplating|thin[-\s]?film|manufacturing|process\s+engineer|lab\s+engineer|clinical|nursing|pharmacy|account\s+manager|business\s+development|paid\s+social|catalog\s+content|category\s+management|athlete|general\s+ledger|administrative\s+assistant|demand\s+planning|service\s+workshop|policy\s+intern|government\s+affairs|external\s+affairs|investor\s+relations|strategic\s+sourcing|procurement|workplace\s+intern)\b",
+    r"\b(phd|ph\.d|doctorate|ms/phd|mba\b|master'?s\s+only|high\s+school|marketing|sales|recruiter|recruiting|talent\s+acquisition|hr\b|human\s+resources|people\s+(partner|ops|operations|relations|experience)|legal|counsel|tax\b|accounting|accountant|audit\b|treasury|payroll|communications|public\s+relations|social\s+media|graphic\s+design|motion\s+design|video\s+production|animator|fashion|merchandising|copywriter|content\s+writer|event|facilities|office\s+manager|supply\s+chain|logistics|clinical|nursing|pharmacy|account\s+manager|business\s+development|paid\s+social|catalog\s+content|category\s+management|athlete|general\s+ledger|administrative\s+assistant|demand\s+planning|service\s+workshop|policy\s+intern|government\s+affairs|external\s+affairs|investor\s+relations|strategic\s+sourcing|procurement|workplace\s+intern)\b",
     re.I,
 )
 GRAD_CONTEXT_RE = re.compile(
@@ -108,6 +111,23 @@ SKILLS = [
     ("research", 2), ("api", 2), ("cloud", 2), ("aws", 1), ("linux", 1),
     ("dsa", 2), ("algorithms", 2), ("react", 1), ("node.js", 1), ("fastapi", 2),
 ]
+
+
+def detect_category(title: str, full_text: str) -> str:
+    t = title.lower()
+    if any(k in t for k in ("ai", "ml", "machine learning", "llm", "deep learning", "nlp", "computer vision", "generative")):
+        return "AI / ML"
+    if any(k in t for k in ("research", "scientist", "student researcher")):
+        return "Research"
+    if any(k in t for k in ("data", "analytics", "analyst", "bi ", "business intelligence")):
+        return "Data / Analytics"
+    if any(k in t for k in ("backend", "back-end", "back end", "api", "platform", "infrastructure", "systems", "cloud", "devops", "sre")):
+        return "Backend / Systems"
+    if any(k in t for k in ("hardware", "embedded", "firmware", "silicon", "asic", "fpga", "robotics")):
+        return "Hardware"
+    if any(k in t for k in ("product", "pm ")):
+        return "Product"
+    return "Software Eng"
 
 
 def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "GET", json_body=None):
@@ -237,6 +257,7 @@ def score_and_tag(company: str, title: str, location: str, full_text: str):
 
     return {
         "score": score,
+        "category": detect_category(title, full_text),
         "skills": matched[:6],
         "is_remote": has_remote,
         "india_friendly": india_friendly,
@@ -454,8 +475,8 @@ def fetch_community_feed(entry):
         title = item.get("title", "")
         if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
             continue
-        company = item.get("company_name", source_name)
-        locations = item.get("locations") or []
+        company = item.get("company_name") or item.get("company") or source_name
+        locations = item.get("locations") or item.get("location") or []
         loc = ", ".join(locations[:3]) if isinstance(locations, list) else str(locations or "Unspecified")
         url = item.get("url", "")
         ts = item.get("date_posted") or item.get("date_updated")
@@ -513,7 +534,7 @@ def notify_telegram(new_jobs):
     if not token or not chat_id or not new_jobs:
         return
     lines = ["🚀 *New Direct-ATS Internships*"]
-    for j in new_jobs[:8]:
+    for j in new_jobs[:12]:
         lines.append(f"• [{j['company']} — {j['title']}]({j['url']})\n  _{j['eligibility']} | {j['batch_fit']} | {j['score']}%_")
     try:
         requests.post(
