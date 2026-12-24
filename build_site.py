@@ -1,4 +1,6 @@
+import csv
 import html
+import io
 import json
 import os
 import re
@@ -9,9 +11,13 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 IST = timezone(timedelta(hours=5, minutes=30))
-HEADERS = {"User-Agent": "DirectATS-Internship-Finder/13.0 (github.com/parisingh2006)"}
+HEADERS = {"User-Agent": "DirectATS-Internship-Finder/15.0 (github.com/parisingh2006)"}
 TIMEOUT = 15
 MAX_AGE_DAYS = 60
+
+# Optional cap for extra boards loaded dynamically from storesignalhq/ats-job-boards
+EXTRA_BOARDS_PER_ATS = 35
+BOARDS_CSV_URL = "https://raw.githubusercontent.com/storesignalhq/ats-job-boards/main/boards.csv"
 
 COMMUNITY_FEEDS = [
     (
@@ -151,6 +157,27 @@ def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "
                 continue
             return None, "timeout"
     return None, "failed"
+
+
+def load_extra_boards():
+    """Loads top verified boards per ATS from storesignalhq/ats-job-boards."""
+    extras = {"greenhouse": [], "lever": [], "ashby": [], "smartrecruiters": []}
+    try:
+        resp = requests.get(BOARDS_CSV_URL, headers=HEADERS, timeout=TIMEOUT)
+        if resp.status_code != 200:
+            return extras
+        reader = csv.DictReader(io.StringIO(resp.text))
+        existing = {k: set(v) for k, v in COMPANIES.items()}
+        for row in reader:
+            ats = (row.get("ats") or "").strip().lower()
+            slug = (row.get("slug") or "").strip()
+            if ats in extras and slug and slug not in existing[ats]:
+                if len(extras[ats]) < EXTRA_BOARDS_PER_ATS:
+                    extras[ats].append(slug)
+                    existing[ats].add(slug)
+    except requests.RequestException:
+        pass
+    return extras
 
 
 def is_job_url_live(url: str) -> bool:
@@ -383,6 +410,8 @@ def fetch_jsearch():
     queries = [
         "intern 2027",
         "internship remote OR india",
+        "Deloitte OR PwC OR EY OR KPMG intern",
+        "Google OR Apple OR Meta intern 2027",
     ]
     headers = {
         "X-RapidAPI-Key": api_key,
@@ -391,7 +420,7 @@ def fetch_jsearch():
     for q in queries:
         url = "https://jsearch.p.rapidapi.com/search"
         resp_data, err = fetch_json(
-            f"{url}?query={requests.utils.quote(q)}&page=1&num_pages=1&date_posted=week",
+            f"{url}?query={requests.utils.quote(q)}&page=1&num_pages=1&date_posted=month",
             retries=1,
             extra_headers=headers,
         )
@@ -427,6 +456,160 @@ def fetch_jsearch():
                 "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
                 **meta,
             })
+    return jobs, None
+
+
+def fetch_arbeitnow():
+    jobs = []
+    for page in (1, 2):
+        data, err = fetch_json(f"https://www.arbeitnow.com/api/job-board-api?page={page}")
+        if err or not isinstance(data, dict):
+            break
+        for item in data.get("data") or []:
+            title = item.get("title", "")
+            if not INTERN_RE.search(title):
+                continue
+            company = item.get("company_name", "Unknown")
+            loc = item.get("location") or "Unspecified"
+            if item.get("remote") and "remote" not in loc.lower():
+                loc = f"{loc} (Remote)"
+            ts = item.get("created_at")
+            posted = datetime.fromtimestamp(ts, tz=IST).strftime("%Y-%m-%d") if isinstance(ts, (int, float)) else "Unknown"
+            if not is_recent(posted):
+                continue
+            desc = strip_html(item.get("description") or "")
+            meta = score_and_tag(company, title, loc, desc or title)
+            jobs.append({
+                "id": f"arb-{item.get('slug', '')[:24]}",
+                "company": company,
+                "title": title,
+                "location": loc,
+                "ats": "Arbeitnow",
+                "url": item.get("url", ""),
+                "posted": posted,
+                "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
+                **meta,
+            })
+    return jobs, None
+
+
+def fetch_remotive():
+    data, err = fetch_json("https://remotive.com/api/remote-jobs?limit=100")
+    if err or not isinstance(data, dict):
+        return [], f"REMOTIVE ({err})"
+    jobs = []
+    for item in data.get("jobs") or []:
+        title = item.get("title", "")
+        if not INTERN_RE.search(title):
+            continue
+        company = item.get("company_name", "Unknown")
+        loc = item.get("candidate_required_location") or "Remote Worldwide"
+        posted = (item.get("publication_date") or "")[:10] or "Unknown"
+        if not is_recent(posted):
+            continue
+        desc = strip_html(item.get("description") or "")
+        meta = score_and_tag(company, title, loc, desc or title)
+        jobs.append({
+            "id": f"rem-{item.get('id')}",
+            "company": company,
+            "title": title,
+            "location": loc,
+            "ats": "Remotive",
+            "url": item.get("url", ""),
+            "posted": posted,
+            "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
+            **meta,
+        })
+    return jobs, None
+
+
+def fetch_themuse():
+    jobs = []
+    for page in (0, 1, 2):
+        data, err = fetch_json(f"https://www.themuse.com/api/public/jobs?level=Internship&page={page}")
+        if err or not isinstance(data, dict):
+            break
+        for item in data.get("results") or []:
+            title = item.get("name", "")
+            company = (item.get("company") or {}).get("name", "Unknown")
+            locs = [x.get("name") for x in (item.get("locations") or []) if x.get("name")]
+            loc = ", ".join(locs[:2]) or "Unspecified"
+            posted = (item.get("publication_date") or "")[:10] or "Unknown"
+            if not is_recent(posted):
+                continue
+            desc = strip_html(item.get("contents") or "")
+            meta = score_and_tag(company, title, loc, desc or title)
+            jobs.append({
+                "id": f"muse-{item.get('id')}",
+                "company": company,
+                "title": title,
+                "location": loc,
+                "ats": "TheMuse",
+                "url": (item.get("refs") or {}).get("landing_page", ""),
+                "posted": posted,
+                "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
+                **meta,
+            })
+    return jobs, None
+
+
+def fetch_jobicy():
+    data, err = fetch_json("https://jobicy.com/api/v2/remote-jobs?count=50&tag=intern")
+    if err or not isinstance(data, dict):
+        return [], None
+    jobs = []
+    for item in data.get("jobs") or []:
+        title = item.get("jobTitle", "")
+        if not INTERN_RE.search(title):
+            continue
+        company = item.get("companyName", "Unknown")
+        loc = item.get("jobGeo") or "Remote"
+        posted = (item.get("pubDate") or "")[:10] or "Unknown"
+        desc = strip_html(item.get("jobDescription") or "")
+        meta = score_and_tag(company, title, loc, desc or title)
+        jobs.append({
+            "id": f"jbc-{item.get('id')}",
+            "company": company,
+            "title": title,
+            "location": loc,
+            "ats": "Jobicy",
+            "url": item.get("url", ""),
+            "posted": posted,
+            "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
+            **meta,
+        })
+    return jobs, None
+
+
+def fetch_remoteok():
+    data, err = fetch_json("https://remoteok.com/api")
+    if err or not isinstance(data, list):
+        return [], None
+    jobs = []
+    for item in data[1:]:
+        if not isinstance(item, dict):
+            continue
+        title = item.get("position", "")
+        if not INTERN_RE.search(title):
+            continue
+        company = item.get("company", "Unknown")
+        loc = item.get("location") or "Remote Worldwide"
+        posted = (item.get("date") or "")[:10] or "Unknown"
+        if not is_recent(posted):
+            continue
+        desc = strip_html(item.get("description") or "")
+        meta = score_and_tag(company, title, loc, desc or title)
+        jobs.append({
+            "id": f"rok-{item.get('id')}",
+            "company": company,
+            "title": title,
+            "location": loc,
+            "ats": "RemoteOK",
+            "url": item.get("url") or item.get("apply_url") or "",
+            "posted": posted,
+            "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
+            **meta,
+        })
     return jobs, None
 
 
@@ -531,7 +714,7 @@ def fetch_ashby(slug: str):
 
 def fetch_smartrecruiters(slug: str):
     jobs = []
-    offset, limit, max_pages = 0, 100, 5
+    offset, limit, max_pages = 0, 100, 3
     for _ in range(max_pages):
         data, err = fetch_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit={limit}&offset={offset}")
         if err or not isinstance(data, dict):
@@ -688,23 +871,36 @@ def main():
             for j in prev_data.get("jobs", []):
                 prev_seen[j["id"]] = j.get("first_seen", "")
 
+    extras = load_extra_boards()
+
     tasks, all_jobs, errors = [], [], []
     with ThreadPoolExecutor(max_workers=12) as pool:
         tasks.append(pool.submit(fetch_amazon))
         tasks.append(pool.submit(fetch_microsoft))
         tasks.append(pool.submit(fetch_jsearch))
+        tasks.append(pool.submit(fetch_arbeitnow))
+        tasks.append(pool.submit(fetch_remotive))
+        tasks.append(pool.submit(fetch_themuse))
+        tasks.append(pool.submit(fetch_jobicy))
+        tasks.append(pool.submit(fetch_remoteok))
+
+        fn_map = {
+            "greenhouse": fetch_greenhouse,
+            "lever": fetch_lever,
+            "ashby": fetch_ashby,
+            "smartrecruiters": fetch_smartrecruiters,
+            "workday": fetch_workday,
+        }
         for ats, entries in COMPANIES.items():
-            fn = {
-                "greenhouse": fetch_greenhouse,
-                "lever": fetch_lever,
-                "ashby": fetch_ashby,
-                "smartrecruiters": fetch_smartrecruiters,
-                "workday": fetch_workday,
-            }[ats]
             for entry in entries:
-                tasks.append(pool.submit(fn, entry))
+                tasks.append(pool.submit(fn_map[ats], entry))
+        for ats, slugs in extras.items():
+            for slug in slugs:
+                tasks.append(pool.submit(fn_map[ats], slug))
+
         for feed in COMMUNITY_FEEDS:
             tasks.append(pool.submit(fetch_community_feed, feed))
+
         for future in as_completed(tasks):
             try:
                 jobs, err = future.result()
@@ -727,8 +923,8 @@ def main():
         seen_keys.add(norm_key)
         unique_jobs.append(job)
 
-    # Verify links from community feeds & GlobalSearch so closed/404 roles are dropped
-    to_check = [j for j in unique_jobs if j["ats"] in ("BigTechFeed", "GlobalSearch")]
+    # Verify links from community feeds & aggregators so closed/404 roles are dropped
+    to_check = [j for j in unique_jobs if j["ats"] in ("BigTechFeed", "GlobalSearch", "Arbeitnow", "Remotive", "TheMuse", "Jobicy", "RemoteOK")]
     closed_ids = set()
     if to_check:
         with ThreadPoolExecutor(max_workers=10) as pool:
