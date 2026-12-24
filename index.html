@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DirectATS — Verified Internship Finder</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --accent: #38bdf8;
+            --green: #22c55e;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.6rem;
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input,
+        select,
+        button {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+
+        input {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .company {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .score {
+            background: #0284c7;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .meta {
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+
+        .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag {
+            background: #0f172a;
+            border: 1px solid var(--border);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            color: #cbd5e1;
+        }
+
+        .tag.green {
+            border-color: var(--green);
+            color: var(--green);
+        }
+
+        .apply {
+            margin-top: auto;
+            display: inline-block;
+            text-align: center;
+            background: var(--accent);
+            color: #0f172a;
+            font-weight: 700;
+            text-decoration: none;
+            padding: 9px 12px;
+            border-radius: 8px;
+        }
+
+        .apply:hover {
+            opacity: 0.9;
+        }
+
+        .empty {
+            color: var(--muted);
+            text-align: center;
+            padding: 40px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>DirectATS Internship Finder</h1>
+                <div class="sub" id="status">Loading verified direct-ATS roles...</div>
+            </div>
+        </header>
+
+        <div class="controls">
+            <input type="text" id="search" placeholder="Search company, role, or skill (e.g. Python, AI, C++)..." />
+            <select id="filterMode">
+                <option value="all">All Locations</option>
+                <option value="remote">Remote Only</option>
+                <option value="india">India / Global Friendly</option>
+            </select>
+            <select id="filterSource">
+                <option value="all">All ATS</option>
+                <option value="Greenhouse">Greenhouse</option>
+                <option value="Lever">Lever</option>
+                <option value="Ashby">Ashby</option>
+            </select>
+        </div>
+
+        <div class="grid" id="grid"></div>
+    </div>
+
+    <script>
+        let allJobs = [];
+        async function load() {
+            const res = await fetch("jobs.json");
+            const data = await res.json();
+            allJobs = data.jobs || [];
+            document.getElementById("status").textContent =
+                `${allJobs.length} verified direct-apply internships • Last updated: ${data.updated}`;
+            render();
+        }
+
+        function render() {
+            const q = document.getElementById("search").value.toLowerCase();
+            const mode = document.getElementById("filterMode").value;
+            const src = document.getElementById("filterSource").value;
+
+            const filtered = allJobs.filter(j => {
+                if (mode === "remote" && !j.remote) return false;
+                if (mode === "india" && !j.india_friendly) return false;
+                if (src !== "all" && j.source !== src) return false;
+                if (q) {
+                    const hay = `${j.company} ${j.title} ${j.location} ${(j.matched_skills || []).join(" ")}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const grid = document.getElementById("grid");
+            if (!filtered.length) {
+                grid.innerHTML = `<div class="empty">No roles match those filters. Try switching to "All Locations".</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(j => `
+        <div class="card">
+          <div class="top">
+            <span class="company">${j.company} • ${j.source}</span>
+            <span class="score">${j.score}% match</span>
+          </div>
+          <h3 class="title">${j.title}</h3>
+          <div class="meta">📍 ${j.location} • 💰 ${j.compensation}</div>
+          <div class="tags">
+            ${j.remote ? '<span class="tag green">Remote</span>' : ''}
+            ${j.india_friendly ? '<span class="tag green">India/Global OK</span>' : ''}
+            ${(j.matched_skills || []).map(s => `<span class="tag">${s}</span>`).join("")}
+          </div>
+          <a class="apply" href="${j.apply_url}" target="_blank" rel="noopener">Direct Apply →</a>
+        </div>
+      `).join("");
+        }
+
+        ["search", "filterMode", "filterSource"].forEach(id =>
+            document.getElementById(id).addEventListener("input", render)
+        );
+        load();
+    </script>
+</body>
+
+</html>
