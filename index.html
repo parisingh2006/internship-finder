@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DirectATS — Worldwide Tech Internship Finder</title>
+  <title>DirectATS — Worldwide Internship Finder</title>
   <style>
     :root {
       --bg: #0a0e16; --card: #121926; --card-hover: #172032; --border: #223047;
@@ -15,7 +15,7 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg); color: var(--text); line-height: 1.45; padding: 18px;
     }
-    .wrap { max-width: 1180px; margin: 0 auto; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
     h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; }
     .meta { font-size: 0.84rem; color: var(--muted); }
@@ -50,6 +50,7 @@
       background: rgba(79,140,255,0.16); color: #8ab4ff; font-size: 0.76rem;
       font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
     }
+    .score.resume { background: rgba(34,197,94,0.18); color: #4ade80; }
     .title { font-size: 0.98rem; font-weight: 600; }
     .loc { font-size: 0.8rem; color: var(--muted); }
     .badges { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -71,6 +72,15 @@
     .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; margin-left: auto; }
     .btn.active { border-color: var(--green); color: var(--green); }
     .empty { text-align: center; padding: 44px 16px; color: var(--muted); }
+    dialog {
+      margin: auto; background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px; width: min(640px, 92vw);
+    }
+    dialog::backdrop { background: rgba(0,0,0,0.65); }
+    textarea {
+      width: 100%; min-height: 180px; margin: 10px 0; padding: 10px;
+      background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem;
+    }
   </style>
 </head>
 <body>
@@ -78,10 +88,11 @@
     <header>
       <div>
         <h1>DirectATS Worldwide Internship Finder</h1>
-        <div class="meta" id="stats">Loading verified direct-ATS roles...</div>
+        <div class="meta" id="stats">Loading verified internships...</div>
       </div>
       <div class="top-actions">
         <span class="meta" id="updated"></span>
+        <button class="btn" id="resumeBtn" onclick="openResumeModal()">📄 Match My Resume</button>
         <button class="btn" onclick="setupGistSync()" title="Optional auto-sync via private GitHub Gist">Cloud Sync</button>
         <button class="btn" onclick="exportState()" title="Backup Saved & Applied list">Export</button>
         <button class="btn" onclick="document.getElementById('imp').click()" title="Restore on another device">Import</button>
@@ -91,22 +102,26 @@
 
     <div class="controls">
       <div class="row">
-        <input id="q" type="search" placeholder="Search role, company, city, or skill (Python, C++, AI, Google, Amazon, Stripe)..." />
+        <input id="q" type="search" placeholder="Search any role, word, company, or skill (marketing, finance, Python, design, Google)..." />
         <select id="category">
-          <option value="all">Role: All Internships</option>
-          <option value="Software Eng">Software Eng</option>
-          <option value="AI / ML">AI / ML</option>
-          <option value="Backend / Systems">Backend / Systems</option>
-          <option value="Data / Analytics">Data / Analytics</option>
-          <option value="Research">Research</option>
-          <option value="Hardware">Hardware</option>
+          <option value="all">Field: All Fields</option>
+          <option value="Software & IT">Software &amp; IT</option>
+          <option value="AI / Data">AI / Data</option>
+          <option value="Business / Finance">Business / Finance</option>
+          <option value="Marketing / Content">Marketing / Content</option>
+          <option value="Design / UX">Design / UX</option>
           <option value="Product">Product</option>
+          <option value="HR / Operations">HR / Operations</option>
+          <option value="Hardware / Core Eng">Hardware / Core Eng</option>
+          <option value="Research / Science">Research / Science</option>
+          <option value="Legal / Policy">Legal / Policy</option>
+          <option value="Other">Other</option>
         </select>
         <select id="minScore">
-          <option value="0">Resume Match: Any %</option>
-          <option value="80">Resume Match: 80%+ (Strong)</option>
-          <option value="60">Resume Match: 60%+ (Good)</option>
-          <option value="40">Resume Match: 40%+</option>
+          <option value="0">Match: Any %</option>
+          <option value="80">Match: 80%+ (Strong)</option>
+          <option value="60">Match: 60%+ (Good)</option>
+          <option value="40">Match: 40%+</option>
         </select>
         <select id="year">
           <option value="all">Year: All Batches</option>
@@ -149,12 +164,82 @@
     <div id="empty" class="empty" style="display:none;"></div>
   </div>
 
+  <dialog id="resumeModal">
+    <h3>Match Your Resume (Runs Locally in Your Browser)</h3>
+    <p class="meta">Paste your resume text or upload a .txt / .md file. Every internship card will be re-scored against your skills and keywords.</p>
+    <input type="file" id="resumeFile" accept=".txt,.md" style="margin-top:8px;" onchange="loadResumeFile(event)" />
+    <textarea id="resumeText" placeholder="Paste your resume or skills here..."></textarea>
+    <div class="top-actions" style="justify-content:flex-end;">
+      <button class="btn" onclick="clearResume()">Clear Resume</button>
+      <button class="btn" onclick="document.getElementById('resumeModal').close()">Cancel</button>
+      <button class="btn primary" style="margin-left:0;" onclick="saveResume()">Save &amp; Rank Jobs</button>
+    </div>
+  </dialog>
+
   <script>
+    const STOPWORDS = new Set(["the","and","for","with","that","this","from","are","was","were","have","has","had","not","but","you","your","our","will","can","all","any","who","what","when","where","which","been","being","also","into","more","other","than","then","them","they","their","about","using","used","work","working","team","role","intern","internship","experience","skills","years","year","education","university","college","degree"]);
+
     const state = {
       jobs: [],
       filter: "all",
+      resumeText: localStorage.getItem("ats_resume") || "",
+      resumeWords: [],
       saved: new Set(JSON.parse(localStorage.getItem("ats_saved") || "[]")),
       applied: new Set(JSON.parse(localStorage.getItem("ats_applied") || "[]")),
+    };
+
+    function extractResumeKeywords(text) {
+      const counts = new Map();
+      (text.toLowerCase().match(/[a-z0-9+#.-]{2,}/g) || []).forEach((w) => {
+        if (STOPWORDS.has(w) || /^\d+$/.test(w)) return;
+        counts.set(w, (counts.get(w) || 0) + 1);
+      });
+      return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map((x) => x[0]);
+    }
+
+    function computeResumeMatch(job) {
+      if (!state.resumeWords.length) return { score: job.score || 0, custom: false };
+      const hay = `${job.title} ${job.company} ${job.category || ""} ${job.snippet || ""} ${(job.skills || []).join(" ")}`.toLowerCase();
+      let hits = 0;
+      for (const w of state.resumeWords) {
+        if (hay.includes(w)) hits++;
+      }
+      const pct = Math.min(99, Math.max(10, Math.round((hits / Math.min(12, state.resumeWords.length)) * 100)));
+      return { score: pct, custom: true };
+    }
+
+    state.resumeWords = extractResumeKeywords(state.resumeText);
+    const updateResumeBtn = () => {
+      const btn = document.getElementById("resumeBtn");
+      btn.textContent = state.resumeWords.length ? `📄 Resume Active (${state.resumeWords.length} keywords)` : "📄 Match My Resume";
+      btn.classList.toggle("active", state.resumeWords.length > 0);
+    };
+
+    window.openResumeModal = () => {
+      document.getElementById("resumeText").value = state.resumeText;
+      document.getElementById("resumeModal").showModal();
+    };
+    window.loadResumeFile = (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => { document.getElementById("resumeText").value = r.result; };
+      r.readAsText(f);
+    };
+    window.saveResume = () => {
+      state.resumeText = document.getElementById("resumeText").value.trim();
+      localStorage.setItem("ats_resume", state.resumeText);
+      state.resumeWords = extractResumeKeywords(state.resumeText);
+      updateResumeBtn();
+      document.getElementById("resumeModal").close();
+      render();
+    };
+    window.clearResume = () => {
+      state.resumeText = ""; state.resumeWords = [];
+      localStorage.removeItem("ats_resume");
+      updateResumeBtn();
+      document.getElementById("resumeModal").close();
+      render();
     };
 
     const esc = (s) => String(s ?? "")
@@ -242,10 +327,13 @@
       const sort = document.getElementById("sort").value;
       const ats = document.getElementById("ats").value;
 
-      let list = state.jobs.filter((j) => {
+      let list = state.jobs.map((j) => {
+        const m = computeResumeMatch(j);
+        return { ...j, _score: m.score, _custom: m.custom };
+      }).filter((j) => {
         if (ats !== "all" && j.ats !== ats) return false;
-        if (category !== "all" && (j.category || "Software Eng") !== category) return false;
-        if ((j.score || 0) < minScore) return false;
+        if (category !== "all" && (j.category || "Other") !== category) return false;
+        if (j._score < minScore) return false;
         if (year === "open" && (j.grad_years || []).length > 0) return false;
         if (year !== "all" && year !== "open" && !(j.grad_years || []).includes(year)) return false;
         if (state.filter === "new" && !j.is_new) return false;
@@ -255,28 +343,28 @@
         if (state.filter === "saved" && !state.saved.has(j.id)) return false;
         if (state.filter === "applied" && !state.applied.has(j.id)) return false;
         if (q) {
-          const hay = `${j.company} ${j.title} ${j.location} ${j.category || ""} ${(j.skills || []).join(" ")}`.toLowerCase();
+          const hay = `${j.company} ${j.title} ${j.location} ${j.category || ""} ${j.snippet || ""} ${(j.skills || []).join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
 
       if (sort === "newest") {
-        list.sort((a, b) => (b.posted || "").localeCompare(a.posted || "") || b.score - a.score);
+        list.sort((a, b) => (b.posted || "").localeCompare(a.posted || "") || b._score - a._score);
       } else if (sort === "score") {
-        list.sort((a, b) => b.score - a.score || (b.posted || "").localeCompare(a.posted || ""));
+        list.sort((a, b) => b._score - a._score || (b.posted || "").localeCompare(a.posted || ""));
       } else {
-        list.sort((a, b) => (Number(!!b.is_new) - Number(!!a.is_new)) || b.score - a.score || (b.posted || "").localeCompare(a.posted || ""));
+        list.sort((a, b) => (Number(!!b.is_new) - Number(!!a.is_new)) || b._score - a._score || (b.posted || "").localeCompare(a.posted || ""));
       }
 
       document.getElementById("stats").textContent =
-        `Showing ${list.length} of ${state.jobs.length} direct-ATS roles • Saved: ${state.saved.size} • Applied: ${state.applied.size}`;
+        `Showing ${list.length} of ${state.jobs.length} internships • Saved: ${state.saved.size} • Applied: ${state.applied.size}`;
 
       const grid = document.getElementById("grid");
       const empty = document.getElementById("empty");
       if (!list.length) {
         grid.innerHTML = ""; empty.style.display = "block";
-        empty.textContent = "No matching internships for this filter. Try resetting Role, Year, or Resume Match %.";
+        empty.textContent = "No matching internships for this filter. Try clearing the search word or resetting Field / Match %.";
         return;
       }
       empty.style.display = "none";
@@ -285,18 +373,18 @@
         const isSaved = state.saved.has(j.id);
         const isApplied = state.applied.has(j.id);
         const eligClass = j.india_friendly ? "green" : (j.eligibility === "Region Restricted" ? "amber" : "");
-        const checkUrl = `https://www.google.com/search?q=${encodeURIComponent(j.company + " software engineer intern visa sponsorship 2027 2029")}`;
+        const checkUrl = `https://www.google.com/search?q=${encodeURIComponent(j.company + " " + j.title + " visa sponsorship eligibility")}`;
         return `
           <article class="card ${isApplied ? "applied" : ""}">
             <div class="top">
               <div class="company">${esc(j.company)} • ${esc(j.ats)}</div>
-              <div class="score">${j.score}% match</div>
+              <div class="score ${j._custom ? "resume" : ""}">${j._score}% match</div>
             </div>
             <div class="title">${esc(j.title)}</div>
             <div class="loc">${esc(j.location)} • Posted ${esc(j.posted)} • ${esc(j.comp)}</div>
             <div class="badges">
               ${j.is_new ? `<span class="badge new">NEW</span>` : ""}
-              <span class="badge">${esc(j.category || "Software Eng")}</span>
+              <span class="badge">${esc(j.category || "Other")}</span>
               <span class="badge ${eligClass}">${esc(j.eligibility)}</span>
               <span class="badge ${String(j.batch_fit || "").startsWith("2029") ? "purple" : ""}">${esc(j.batch_fit)}</span>
               ${(j.skills || []).slice(0, 4).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
@@ -333,6 +421,7 @@
       render();
     });
 
+    updateResumeBtn();
     fetch("jobs.json?v=" + Date.now())
       .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then((data) => {
