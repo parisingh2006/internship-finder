@@ -20,18 +20,6 @@
     h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; }
     .meta { font-size: 0.84rem; color: var(--muted); }
     .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .portals {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 12px 14px; margin-bottom: 14px;
-    }
-    .portals-title { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; font-weight: 600; }
-    .portal-links { display: flex; flex-wrap: wrap; gap: 7px; }
-    .portal-link {
-      font-size: 0.78rem; color: var(--text); text-decoration: none;
-      background: rgba(79,140,255,0.1); border: 1px solid rgba(79,140,255,0.28);
-      padding: 4px 10px; border-radius: 999px; transition: background 0.15s;
-    }
-    .portal-link:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
     .controls {
       position: sticky; top: 0; z-index: 10; background: rgba(10,14,22,0.96);
       backdrop-filter: blur(8px); padding: 10px 0 12px; border-bottom: 1px solid var(--border);
@@ -101,29 +89,25 @@
       </div>
     </header>
 
-    <section class="portals">
-      <div class="portals-title">Official Big-Tech &amp; Login-Walled Boards (One-Click Filtered Links)</div>
-      <div class="portal-links">
-        <a class="portal-link" href="https://www.google.com/about/careers/applications/jobs/results/?target_level=INTERN_AND_APPRENTICE" target="_blank" rel="noopener">Google</a>
-        <a class="portal-link" href="https://careers.microsoft.com/v2/global/en/university-internships.html" target="_blank" rel="noopener">Microsoft</a>
-        <a class="portal-link" href="https://www.apple.com/careers/in/students.html" target="_blank" rel="noopener">Apple</a>
-        <a class="portal-link" href="https://www.amazon.jobs/content/en/career-programs/university/internships-for-students" target="_blank" rel="noopener">Amazon</a>
-        <a class="portal-link" href="https://careers.adobe.com/us/en/intern-and-graduate" target="_blank" rel="noopener">Adobe</a>
-        <a class="portal-link" href="https://www.atlassian.com/company/careers/students" target="_blank" rel="noopener">Atlassian</a>
-        <a class="portal-link" href="https://www.nvidia.com/en-us/about-nvidia/careers/university-recruiting/" target="_blank" rel="noopener">NVIDIA</a>
-        <a class="portal-link" href="https://careers.oracle.com/jobs/#en/sites/jobsearch/requisitions?keyword=intern" target="_blank" rel="noopener">Oracle</a>
-        <a class="portal-link" href="https://www.salesforce.com/company/careers/university-recruiting/" target="_blank" rel="noopener">Salesforce</a>
-        <a class="portal-link" href="https://careers.jpmorgan.com/us/en/students/programs" target="_blank" rel="noopener">JPMorganChase</a>
-        <a class="portal-link" href="https://www.linkedin.com/jobs/search/?keywords=software%20engineer%20intern&location=India" target="_blank" rel="noopener">LinkedIn (India)</a>
-        <a class="portal-link" href="https://internshala.com/internships/computer-science-internship/" target="_blank" rel="noopener">Internshala</a>
-        <a class="portal-link" href="https://unstop.com/internships" target="_blank" rel="noopener">Unstop</a>
-        <a class="portal-link" href="https://wellfound.com/jobs" target="_blank" rel="noopener">Wellfound</a>
-      </div>
-    </section>
-
     <div class="controls">
       <div class="row">
-        <input id="q" type="search" placeholder="Search role, company, skill (Python, C++, AI, Backend, Data)..." />
+        <input id="q" type="search" placeholder="Search role, company, city, or skill (Python, C++, AI, Google, Stripe)..." />
+        <select id="category">
+          <option value="all">Role: All Internships</option>
+          <option value="Software Eng">Software Eng</option>
+          <option value="AI / ML">AI / ML</option>
+          <option value="Backend / Systems">Backend / Systems</option>
+          <option value="Data / Analytics">Data / Analytics</option>
+          <option value="Research">Research</option>
+          <option value="Hardware">Hardware</option>
+          <option value="Product">Product</option>
+        </select>
+        <select id="minScore">
+          <option value="0">Resume Match: Any %</option>
+          <option value="80">Resume Match: 80%+ (Strong)</option>
+          <option value="60">Resume Match: 60%+ (Good)</option>
+          <option value="40">Resume Match: 40%+</option>
+        </select>
         <select id="year">
           <option value="all">Year: All Batches</option>
           <option value="2029">Grad: 2029</option>
@@ -131,11 +115,6 @@
           <option value="2027">Grad: 2027</option>
           <option value="2026">Grad: 2026</option>
           <option value="open">Grad: Open / Unspecified</option>
-        </select>
-        <select id="sort">
-          <option value="new_score">Sort: New + Match</option>
-          <option value="score">Sort: Highest Match</option>
-          <option value="newest">Sort: Newest Posted</option>
         </select>
         <select id="ats">
           <option value="all">All Sources</option>
@@ -145,6 +124,11 @@
           <option value="SmartRecruiters">SmartRecruiters</option>
           <option value="Workday">Workday</option>
           <option value="BigTechFeed">BigTechFeed</option>
+        </select>
+        <select id="sort">
+          <option value="new_score">Sort: New + Match</option>
+          <option value="score">Sort: Highest Match</option>
+          <option value="newest">Sort: Newest Posted</option>
         </select>
       </div>
       <div class="chips" id="chips">
@@ -180,7 +164,6 @@
       pushToGist();
     };
 
-    // Optional private GitHub Gist Cloud Sync
     async function pushToGist() {
       const id = localStorage.getItem("ats_gist_id");
       const tok = localStorage.getItem("ats_gist_tok");
@@ -250,12 +233,16 @@
 
     function render() {
       const q = document.getElementById("q").value.trim().toLowerCase();
+      const category = document.getElementById("category").value;
+      const minScore = Number(document.getElementById("minScore").value) || 0;
       const year = document.getElementById("year").value;
       const sort = document.getElementById("sort").value;
       const ats = document.getElementById("ats").value;
 
       let list = state.jobs.filter((j) => {
         if (ats !== "all" && j.ats !== ats) return false;
+        if (category !== "all" && (j.category || "Software Eng") !== category) return false;
+        if ((j.score || 0) < minScore) return false;
         if (year === "open" && (j.grad_years || []).length > 0) return false;
         if (year !== "all" && year !== "open" && !(j.grad_years || []).includes(year)) return false;
         if (state.filter === "new" && !j.is_new) return false;
@@ -265,7 +252,7 @@
         if (state.filter === "saved" && !state.saved.has(j.id)) return false;
         if (state.filter === "applied" && !state.applied.has(j.id)) return false;
         if (q) {
-          const hay = `${j.company} ${j.title} ${j.location} ${(j.skills || []).join(" ")}`.toLowerCase();
+          const hay = `${j.company} ${j.title} ${j.location} ${j.category || ""} ${(j.skills || []).join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -286,7 +273,7 @@
       const empty = document.getElementById("empty");
       if (!list.length) {
         grid.innerHTML = ""; empty.style.display = "block";
-        empty.textContent = "No matching internships for this filter. Try switching Year to 'All Batches' or Region to 'All Worldwide'.";
+        empty.textContent = "No matching internships for this filter. Try resetting Role, Year, or Resume Match %.";
         return;
       }
       empty.style.display = "none";
@@ -306,6 +293,7 @@
             <div class="loc">${esc(j.location)} • Posted ${esc(j.posted)} • ${esc(j.comp)}</div>
             <div class="badges">
               ${j.is_new ? `<span class="badge new">NEW</span>` : ""}
+              <span class="badge">${esc(j.category || "Software Eng")}</span>
               <span class="badge ${eligClass}">${esc(j.eligibility)}</span>
               <span class="badge ${String(j.batch_fit || "").startsWith("2029") ? "purple" : ""}">${esc(j.batch_fit)}</span>
               ${(j.skills || []).slice(0, 4).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
@@ -330,7 +318,7 @@
       persist(); render();
     };
 
-    ["q", "year", "sort", "ats"].forEach((id) => {
+    ["q", "category", "minScore", "year", "sort", "ats"].forEach((id) => {
       document.getElementById(id).addEventListener(id === "q" ? "input" : "change", render);
     });
     document.getElementById("chips").addEventListener("click", (e) => {
