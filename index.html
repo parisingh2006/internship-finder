@@ -4,92 +4,135 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DirectATS — Verified Internship Finder</title>
+    <title>DirectATS — Worldwide Tech Internship Finder</title>
     <style>
         :root {
-            --bg: #0f172a;
-            --card: #1e293b;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-            --accent: #38bdf8;
+            --bg: #0b0f17;
+            --card: #131a27;
+            --border: #232f46;
+            --text: #e6edf7;
+            --muted: #8ea0bd;
+            --accent: #4f8cff;
             --green: #22c55e;
-            --border: #334155;
+            --amber: #f59e0b;
+            --purple: #a855f7;
         }
 
         * {
             box-sizing: border-box;
-            font-family: system-ui, -apple-system, sans-serif;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             background: var(--bg);
             color: var(--text);
-            padding: 24px;
+            line-height: 1.5;
+            padding: 20px;
         }
 
-        .container {
-            max-width: 1100px;
+        .wrap {
+            max-width: 1120px;
             margin: 0 auto;
         }
 
         header {
             display: flex;
+            flex-wrap: wrap;
             justify-content: space-between;
             align-items: center;
-            flex-wrap: wrap;
             gap: 12px;
-            margin-bottom: 20px;
+            margin-bottom: 18px;
         }
 
         h1 {
-            margin: 0;
-            font-size: 1.6rem;
+            font-size: 1.5rem;
+            font-weight: 700;
         }
 
-        .sub {
+        .meta {
+            font-size: 0.85rem;
             color: var(--muted);
-            font-size: 0.9rem;
-            margin-top: 4px;
         }
 
         .controls {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(11, 15, 23, 0.95);
+            backdrop-filter: blur(8px);
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .row {
             display: flex;
             flex-wrap: wrap;
             gap: 10px;
-            margin-bottom: 20px;
+            align-items: center;
         }
 
-        input,
-        select,
-        button {
+        input[type="search"],
+        select {
             background: var(--card);
             color: var(--text);
             border: 1px solid var(--border);
-            padding: 10px 14px;
             border-radius: 8px;
-            font-size: 0.9rem;
+            padding: 9px 12px;
+            font-size: 0.92rem;
         }
 
-        input {
+        input[type="search"] {
             flex: 1;
             min-width: 220px;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .chip {
+            background: var(--card);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .chip.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
         }
 
         .grid {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-            gap: 16px;
+            gap: 14px;
         }
 
         .card {
             background: var(--card);
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 18px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
             gap: 10px;
+        }
+
+        .card.applied {
+            opacity: 0.65;
+            border-color: var(--green);
         }
 
         .top {
@@ -100,158 +143,260 @@
         }
 
         .company {
+            font-size: 0.82rem;
             color: var(--accent);
             font-weight: 600;
-            font-size: 0.9rem;
         }
 
         .score {
-            background: #0284c7;
-            color: white;
-            padding: 3px 8px;
-            border-radius: 999px;
-            font-size: 0.75rem;
+            background: rgba(79, 140, 255, 0.16);
+            color: #8ab4ff;
+            font-size: 0.78rem;
             font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
             white-space: nowrap;
         }
 
         .title {
-            font-size: 1.05rem;
+            font-size: 1rem;
             font-weight: 600;
-            margin: 0;
         }
 
-        .meta {
+        .loc {
+            font-size: 0.82rem;
             color: var(--muted);
-            font-size: 0.85rem;
         }
 
-        .tags {
+        .badges {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
         }
 
-        .tag {
-            background: #0f172a;
-            border: 1px solid var(--border);
+        .badge {
+            font-size: 0.72rem;
             padding: 2px 8px;
             border-radius: 6px;
-            font-size: 0.75rem;
-            color: #cbd5e1;
+            border: 1px solid var(--border);
+            color: var(--muted);
         }
 
-        .tag.green {
+        .badge.green {
+            color: var(--green);
+            border-color: rgba(34, 197, 94, 0.4);
+        }
+
+        .badge.amber {
+            color: var(--amber);
+            border-color: rgba(245, 158, 11, 0.4);
+        }
+
+        .badge.purple {
+            color: var(--purple);
+            border-color: rgba(168, 85, 247, 0.4);
+        }
+
+        .snippet {
+            font-size: 0.8rem;
+            color: var(--muted);
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 6px;
+            align-items: center;
+        }
+
+        .btn {
+            font-size: 0.8rem;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            margin-left: auto;
+        }
+
+        .btn.active {
             border-color: var(--green);
             color: var(--green);
         }
 
-        .apply {
-            margin-top: auto;
-            display: inline-block;
-            text-align: center;
-            background: var(--accent);
-            color: #0f172a;
-            font-weight: 700;
-            text-decoration: none;
-            padding: 9px 12px;
-            border-radius: 8px;
-        }
-
-        .apply:hover {
-            opacity: 0.9;
-        }
-
         .empty {
-            color: var(--muted);
             text-align: center;
-            padding: 40px;
+            padding: 48px 16px;
+            color: var(--muted);
         }
     </style>
 </head>
 
 <body>
-    <div class="container">
+    <div class="wrap">
         <header>
             <div>
                 <h1>DirectATS Internship Finder</h1>
-                <div class="sub" id="status">Loading verified direct-ATS roles...</div>
+                <div class="meta" id="stats">Loading verified direct-ATS roles...</div>
             </div>
+            <div class="meta" id="updated"></div>
         </header>
 
         <div class="controls">
-            <input type="text" id="search" placeholder="Search company, role, or skill (e.g. Python, AI, C++)..." />
-            <select id="filterMode">
-                <option value="all">All Locations</option>
-                <option value="remote">Remote Only</option>
-                <option value="india">India / Global Friendly</option>
-            </select>
-            <select id="filterSource">
-                <option value="all">All ATS</option>
-                <option value="Greenhouse">Greenhouse</option>
-                <option value="Lever">Lever</option>
-                <option value="Ashby">Ashby</option>
-            </select>
+            <div class="row">
+                <input id="q" type="search" placeholder="Search role, company, skill (Python, C++, AI, Backend)..." />
+                <select id="sort">
+                    <option value="score">Sort: Highest Match</option>
+                    <option value="newest">Sort: Newest Posted</option>
+                </select>
+                <select id="ats">
+                    <option value="all">All ATS</option>
+                    <option value="Greenhouse">Greenhouse</option>
+                    <option value="Lever">Lever</option>
+                    <option value="Ashby">Ashby</option>
+                    <option value="SmartRecruiters">SmartRecruiters</option>
+                </select>
+            </div>
+            <div class="chips" id="chips">
+                <button class="chip active" data-f="all">All Worldwide</button>
+                <button class="chip" data-f="india">India</button>
+                <button class="chip" data-f="remote">Remote Global</button>
+                <button class="chip" data-f="sponsor">Sponsorship</button>
+                <button class="chip" data-f="2029">2029 Eligible</button>
+                <button class="chip" data-f="saved">Saved</button>
+                <button class="chip" data-f="applied">Applied</button>
+            </div>
         </div>
 
-        <div class="grid" id="grid"></div>
+        <div id="grid" class="grid"></div>
+        <div id="empty" class="empty" style="display:none;"></div>
     </div>
 
     <script>
-        let allJobs = [];
-        async function load() {
-            const res = await fetch("jobs.json");
-            const data = await res.json();
-            allJobs = data.jobs || [];
-            document.getElementById("status").textContent =
-                `${allJobs.length} verified direct-apply internships • Last updated: ${data.updated}`;
-            render();
-        }
+        const state = {
+            jobs: [],
+            filter: "all",
+            saved: new Set(JSON.parse(localStorage.getItem("ats_saved") || "[]")),
+            applied: new Set(JSON.parse(localStorage.getItem("ats_applied") || "[]")),
+        };
+
+        const esc = (s) => String(s ?? "")
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+        const persist = () => {
+            localStorage.setItem("ats_saved", JSON.stringify([...state.saved]));
+            localStorage.setItem("ats_applied", JSON.stringify([...state.applied]));
+        };
 
         function render() {
-            const q = document.getElementById("search").value.toLowerCase();
-            const mode = document.getElementById("filterMode").value;
-            const src = document.getElementById("filterSource").value;
+            const q = document.getElementById("q").value.trim().toLowerCase();
+            const sort = document.getElementById("sort").value;
+            const ats = document.getElementById("ats").value;
 
-            const filtered = allJobs.filter(j => {
-                if (mode === "remote" && !j.remote) return false;
-                if (mode === "india" && !j.india_friendly) return false;
-                if (src !== "all" && j.source !== src) return false;
+            let list = state.jobs.filter((j) => {
+                if (ats !== "all" && j.ats !== ats) return false;
+                if (state.filter === "india" && j.eligibility !== "India") return false;
+                if (state.filter === "remote" && j.eligibility !== "Remote Global") return false;
+                if (state.filter === "sponsor" && j.eligibility !== "Sponsorship / Relocation") return false;
+                if (state.filter === "2029" && j.batch_fit !== "2029 Eligible") return false;
+                if (state.filter === "saved" && !state.saved.has(j.id)) return false;
+                if (state.filter === "applied" && !state.applied.has(j.id)) return false;
                 if (q) {
-                    const hay = `${j.company} ${j.title} ${j.location} ${(j.matched_skills || []).join(" ")}`.toLowerCase();
+                    const hay = `${j.company} ${j.title} ${j.location} ${(j.skills || []).join(" ")}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
             });
 
-            const grid = document.getElementById("grid");
-            if (!filtered.length) {
-                grid.innerHTML = `<div class="empty">No roles match those filters. Try switching to "All Locations".</div>`;
-                return;
+            if (sort === "newest") {
+                list.sort((a, b) => (b.posted || "").localeCompare(a.posted || "") || b.score - a.score);
+            } else {
+                list.sort((a, b) => b.score - a.score || (b.posted || "").localeCompare(a.posted || ""));
             }
 
-            grid.innerHTML = filtered.map(j => `
-        <div class="card">
-          <div class="top">
-            <span class="company">${j.company} • ${j.source}</span>
-            <span class="score">${j.score}% match</span>
-          </div>
-          <h3 class="title">${j.title}</h3>
-          <div class="meta">📍 ${j.location} • 💰 ${j.compensation}</div>
-          <div class="tags">
-            ${j.remote ? '<span class="tag green">Remote</span>' : ''}
-            ${j.india_friendly ? '<span class="tag green">India/Global OK</span>' : ''}
-            ${(j.matched_skills || []).map(s => `<span class="tag">${s}</span>`).join("")}
-          </div>
-          <a class="apply" href="${j.apply_url}" target="_blank" rel="noopener">Direct Apply →</a>
-        </div>
-      `).join("");
+            document.getElementById("stats").textContent =
+                `Showing ${list.length} of ${state.jobs.length} direct-ATS roles • Saved: ${state.saved.size} • Applied: ${state.applied.size}`;
+
+            const grid = document.getElementById("grid");
+            const empty = document.getElementById("empty");
+            if (!list.length) {
+                grid.innerHTML = "";
+                empty.style.display = "block";
+                empty.textContent = "No matching internships for this filter. Try switching to All Worldwide or clearing your search.";
+                return;
+            }
+            empty.style.display = "none";
+
+            grid.innerHTML = list.map((j) => {
+                const isSaved = state.saved.has(j.id);
+                const isApplied = state.applied.has(j.id);
+                const eligClass = j.india_friendly ? "green" : (j.eligibility === "Region Restricted" ? "amber" : "");
+                return `
+          <article class="card ${isApplied ? "applied" : ""}">
+            <div class="top">
+              <div class="company">${esc(j.company)} • ${esc(j.ats)}</div>
+              <div class="score">${j.score}% match</div>
+            </div>
+            <div class="title">${esc(j.title)}</div>
+            <div class="loc">${esc(j.location)} • Posted ${esc(j.posted)} • ${esc(j.comp)}</div>
+            <div class="badges">
+              <span class="badge ${eligClass}">${esc(j.eligibility)}</span>
+              ${j.batch_fit === "2029 Eligible" ? `<span class="badge purple">2029 Eligible</span>` : `<span class="badge">${esc(j.batch_fit)}</span>`}
+              ${(j.skills || []).slice(0, 4).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
+            </div>
+            <div class="snippet">${esc(j.snippet)}</div>
+            <div class="actions">
+              <button class="btn ${isSaved ? "active" : ""}" onclick="toggleSave('${esc(j.id)}')">${isSaved ? "★ Saved" : "☆ Save"}</button>
+              <button class="btn ${isApplied ? "active" : ""}" onclick="toggleApplied('${esc(j.id)}')">${isApplied ? "✓ Applied" : "Mark Applied"}</button>
+              <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Direct Apply →</a>
+            </div>
+          </article>`;
+            }).join("");
         }
 
-        ["search", "filterMode", "filterSource"].forEach(id =>
-            document.getElementById(id).addEventListener("input", render)
-        );
-        load();
+        window.toggleSave = (id) => {
+            state.saved.has(id) ? state.saved.delete(id) : state.saved.add(id);
+            persist(); render();
+        };
+        window.toggleApplied = (id) => {
+            state.applied.has(id) ? state.applied.delete(id) : state.applied.add(id);
+            persist(); render();
+        };
+
+        document.getElementById("q").addEventListener("input", render);
+        document.getElementById("sort").addEventListener("change", render);
+        document.getElementById("ats").addEventListener("change", render);
+        document.getElementById("chips").addEventListener("click", (e) => {
+            const btn = e.target.closest(".chip");
+            if (!btn) return;
+            document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+            btn.classList.add("active");
+            state.filter = btn.dataset.f;
+            render();
+        });
+
+        fetch("jobs.json?v=" + Date.now())
+            .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+            .then((data) => {
+                state.jobs = data.jobs || [];
+                document.getElementById("updated").textContent =
+                    `Updated: ${data.updated_at || "recently"} (${data.boards_checked || "?"} boards)`;
+                render();
+            })
+            .catch((err) => {
+                document.getElementById("stats").textContent = "Could not load jobs.json (" + err.message + ").";
+            });
     </script>
 </body>
 
