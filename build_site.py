@@ -1,213 +1,354 @@
+import html
 import json
+import os
 import re
-from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+
 import requests
 
-# Direct official ATS slugs (Greenhouse, Lever, Ashby) — add more anytime
+IST = timezone(timedelta(hours=5, minutes=30))
+HEADERS = {"User-Agent": "DirectATS-Internship-Finder/2.0 (github.com/parisingh2006)"}
+TIMEOUT = 12
+
+# Worldwide company boards across Greenhouse, Lever, Ashby, and SmartRecruiters
 COMPANIES = {
     "greenhouse": [
-        "stripe", "anthropic", "databricks", "cloudflare", "gitlab",
-        "postman", "razorpay", "browserstack", "scaleai", "mongodb",
-        "figma", "airbnb", "coinbase", "discord", "dropbox",
-        "elastic", "hubspot", "twilio", "okta", "brex",
-        "gusto", "intercom", "robinhood", "doordash", "instacart",
+        # Global Tech, AI, Infra & SaaS
+        "stripe", "airbnb", "figma", "databricks", "cloudflare", "gitlab",
+        "elastic", "datadog", "mongodb", "twilio", "okta", "dropbox",
+        "reddit", "discord", "coinbase", "robinhood", "brex", "plaid",
+        "scaleai", "anthropic", "weightsandbiases", "huggingface", "vercel",
+        "supabase", "netlify", "postman", "browserstack", "grafana",
+        "cockroachlabs", "confluent", "hashicorp", "snyk", "duolingo",
+        "coursera", "canva", "pinterest", "instacart", "doordash", "lyft",
+        "chime", "affirm", "block", "gusto", "rippling", "intercom",
+        "hubspot", "zendesk", "asana", "smartsheet", "braze", "gofundme",
+        "planet", "anduril", "skydio", "mozilla", "wikimedia", "automattic",
+        "sourcegraph", "linear", "airtable", "notion", "checkr", "deel",
+        "remotecom", "mercury", "ramp", "benchling", "tempus", "nuro",
+        "zscaler", "rubrik", "purestorage", "nutanix", "cohesity", "crowdstrike",
+        # India-friendly / Global with India Engineering Hubs
+        "phonepe", "razorpay", "cred", "meesho", "groww", "inmobi", "zomato",
+        "swiggy", "tekion", "druva", "icertis", "chargebee", "freshworks",
+        "mindtickle", "clevertap", "moengage", "harness", "rubrik",
     ],
     "lever": [
-        "palantir", "spotify", "netflix", "atlassian", "plaid",
-        "twitch", "kaltura", "zoox", "wealthfront", "ro",
+        "spotify", "palantir", "netflix", "niantic", "flexport", "lattice",
+        "webflow", "zapier", "postman", "atlan", "cred", "plaid", "ro",
+        "shieldai", "color", "bazaarvoice", "attentive", "drata", "vanta",
+        "hevo", "fampay", "smallcase", "jupiter", "slice", "zeta",
     ],
     "ashby": [
-        "openai", "linear", "vercel", "ramp", "replit",
-        "cursor", "perplexity", "harvey", "vanta", "ashby",
-        "notion", "loom", "supabase", "modal", "elevenlabs",
+        "openai", "perplexity", "cursor", "anthropic", "mistral", "cohere",
+        "elevenlabs", "runway", "replit", "vapi", "langsmith", "modal",
+        "together", "fireworks", "groq", "pinecone", "ray", "modal-labs",
+        "posthog", "resend", "cal", "mintlify", "clerk", "turso", "neon",
+        "workos", "trigger", "inngest", "langchain", "llamaindex", "e2b",
+        "sarvam", "krutrim", "composio", "devrev", "harness", "ramp", "deel",
+    ],
+    "smartrecruiters": [
+        "Visa", "BoschGroup", "WesternDigital", "PubMatic", "Square",
+        "DeliveryHero", "Skyscanner", "Adidas", "IKEA", "Siemens",
     ],
 }
 
-# Filters tailored to your B.Tech CSE (Python/C++/Java/AI/DSA) profile
-INTERN_REGEX = re.compile(r"\b(intern|internship|student|trainee|co-op|apprentice)\b", re.I)
-TECH_EXCLUDE = re.compile(
-    r"\b(sales|sdr|bdr|hr|human resources|recruiter|recruiting|marketing|finance|legal|accounting|operations|mba|phd|design|counsel)\b",
+INTERN_RE = re.compile(
+    r"\b(intern|internship|co-op|coop|student\s+researcher|apprentice|graduate\s+trainee|working\s+student|summer\s+analyst|campus\s+hire)\b",
     re.I,
 )
-SCAM_FLAGS = re.compile(r"\b(unpaid|training fee|registration fee|certificate fee|campus ambassador)\b", re.I)
 
-YOUR_SKILLS = [
-    ("python", 18), ("c++", 16), ("java", 14), ("javascript", 10),
-    ("sql", 10), ("git", 8), ("llm", 18), ("ai", 12), ("machine learning", 14),
-    ("backend", 14), ("software", 12), ("data", 10), ("api", 8), ("dsa", 10),
+# Narrowed excludes so Hardware Design / Systems Design / DevOps aren't dropped
+EXCLUDE_RE = re.compile(
+    r"\b(marketing|sales|recruiter|recruiting|talent\s+acquisition|hr\b|human\s+resources|legal|counsel|accounting|finance\s+intern|payroll|communications|public\s+relations|social\s+media|graphic\s+design|fashion|merchandising|copywriter|content\s+writer|event|facilities|office\s+manager|supply\s+chain|logistics|clinical|nursing|pharmacy)\b",
+    re.I,
+)
+
+# Safe skill matcher (handles c++, c#, node.js, next.js without breaking on \b)
+SKILLS = [
+    ("python", 3), ("c++", 3), ("java", 2), ("c", 1), ("javascript", 2),
+    ("typescript", 2), ("html", 1), ("css", 1), ("git", 1), ("sql", 2),
+    ("ai", 3), ("machine learning", 3), ("ml", 2), ("llm", 3), ("nlp", 2),
+    ("backend", 3), ("full stack", 2), ("fullstack", 2), ("software engineer", 3),
+    ("sde", 3), ("data science", 2), ("data analyst", 2), ("data engineer", 2),
+    ("research", 2), ("api", 2), ("cloud", 2), ("aws", 1), ("linux", 1),
+    ("dsa", 2), ("algorithms", 2), ("react", 1), ("node.js", 1), ("fastapi", 2),
 ]
 
-HEADERS = {"User-Agent": "InternshipFinderBot/1.0"}
+
+def strip_html(raw: str) -> str:
+    if not raw:
+        return ""
+    text = html.unescape(raw)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
-def clean_html(raw: str) -> str:
-    return re.sub(r"<[^>]+>", " ", raw or "").replace("\n", " ").strip()
+def skill_present(skill: str, text: str) -> bool:
+    escaped = re.escape(skill)
+    pattern = rf"(?<![A-Za-z0-9]){escaped}(?![A-Za-z0-9])"
+    return re.search(pattern, text, re.I) is not None
 
 
-def score_job(title: str, location: str, desc: str) -> dict:
-    text = f"{title} {location} {desc}".lower()
-    if SCAM_FLAGS.search(text):
-        return None
+def score_and_tag(title: str, location: str, full_text: str):
+    combined = f"{title} {location} {full_text}".lower()
+    loc_lower = (location or "").lower()
 
-    score = 20  # base score for verified direct ATS listing
+    # Skill score (capped at 100)
     matched = []
-    for kw, pts in YOUR_SKILLS:
-        if re.search(rf"\b{re.escape(kw)}\b", text):
-            score += pts
-            matched.append(kw.upper() if kw in ("sql", "ai", "llm", "api", "dsa") else kw.title())
+    raw_score = 0
+    for skill, weight in SKILLS:
+        if skill_present(skill, combined):
+            raw_score += weight
+            matched.append(skill.upper() if len(skill) <= 3 else skill.title())
+    score = min(99, max(25, 25 + raw_score * 4))
 
-    is_remote = any(w in text for w in ("remote", "work from home", "wfh", "anywhere", "distributed"))
-    is_india = any(w in text for w in ("india", "bengaluru", "bangalore", "hyderabad", "gurugram", "gurgaon", "noida", "pune", "mumbai", "delhi", "apac"))
-    us_only = any(w in text for w in ("us citizen", "security clearance", "must be authorized to work in the us", "no sponsorship"))
+    # Region & Remote classification (strict — avoids US-only false positives)
+    is_india_loc = bool(
+        re.search(
+            r"\b(india|bengaluru|bangalore|hyderabad|pune|mumbai|delhi|noida|gurgaon|gurugram|chennai|kolkata|remote\s*[-–,]?\s*india|dehradun)\b",
+            loc_lower,
+        )
+    )
+    us_eu_only = bool(
+        re.search(
+            r"\b(us\s+only|united\s+states\s+only|usa\s+only|must\s+be\s+located\s+in\s+the\s+(us|u\.s\.|united\s+states|uk|eu|canada)|u\.?s\.?\s+citizen|security\s+clearance|itar|export\s+control|no\s+sponsorship|cannot\s+sponsor|unable\s+to\s+sponsor|without\s+(visa\s+)?sponsorship|authorized\s+to\s+work\s+in\s+the\s+(u\.?s\.?|united\s+states|uk))\b",
+            combined,
+        )
+    )
+    has_remote = bool(re.search(r"\b(remote|work\s+from\s+home|anywhere|distributed|global)\b", loc_lower + " " + title.lower()))
+    sponsorship_ok = bool(re.search(r"\b(visa\s+sponsorship|sponsorship\s+(is\s+)?available|relocation\s+(support|assistance))\b", combined))
 
-    if is_remote:
-        score += 15
-    if is_india:
-        score += 20
-    if us_only and not is_india:
-        score -= 25
+    if is_india_loc:
+        eligibility = "India"
+        india_friendly = True
+    elif has_remote and not us_eu_only:
+        eligibility = "Remote Global"
+        india_friendly = True
+    elif sponsorship_ok and not us_eu_only:
+        eligibility = "Sponsorship / Relocation"
+        india_friendly = True
+    elif us_eu_only:
+        eligibility = "Region Restricted"
+        india_friendly = False
+    else:
+        eligibility = "International"
+        india_friendly = False
 
-    score = max(5, min(100, score))
+    # Graduation year check
+    grad_years = sorted(set(re.findall(r"\b(2026|2027|2028|2029|2030)\b", combined)))
+    batch_fit = "Open / Check"
+    if "2029" in grad_years:
+        batch_fit = "2029 Eligible"
+    elif grad_years and all(y in ("2026", "2027") for y in grad_years):
+        batch_fit = "2026/2027 Likely"
+    elif "2028" in grad_years and "2029" not in grad_years:
+        batch_fit = "2028 Listed"
+
+    # Extract simple stipend / pay if mentioned
+    pay_match = re.search(
+        r"(\$\s?\d{2,3}(?:,\d{3})?(?:\s*[-–]\s*\$?\d{2,3}(?:,\d{3})?)?(?:\s*(?:/hr|/hour|per hour|per month|/month|/yr|year))?|₹\s?\d{1,3}(?:,\d{2,3})+|\b\d{2,3}\s?k\s*(?:inr|usd)?\s*/\s*month)",
+        full_text,
+        re.I,
+    )
+    comp = pay_match.group(0).strip() if pay_match else "See posting"
+
     return {
         "score": score,
-        "remote": is_remote,
-        "india_friendly": is_india or (is_remote and not us_only),
-        "matched_skills": matched[:5],
+        "skills": matched[:6],
+        "is_remote": has_remote,
+        "india_friendly": india_friendly,
+        "eligibility": eligibility,
+        "batch_fit": batch_fit,
+        "comp": comp,
     }
 
 
-def fetch_greenhouse(slug: str) -> list[dict]:
+def fetch_greenhouse(slug: str):
     url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true"
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=10)
-        if r.status_code != 200:
-            return []
-        out = []
-        for j in r.json().get("jobs", []):
-            title = j.get("title", "")
-            if not INTERN_REGEX.search(title) or TECH_EXCLUDE.search(title):
-                continue
-            loc = (j.get("location") or {}).get("name", "Not specified")
-            desc = clean_html(j.get("content", ""))[:1800]
-            meta = score_job(title, loc, desc)
-            if not meta:
-                continue
-            out.append({
-                "source": "Greenhouse",
-                "company": slug.replace("-", " ").title(),
-                "title": title,
-                "location": loc,
-                "compensation": "Check posting",
-                "apply_url": j.get("absolute_url", ""),
-                "updated_at": (j.get("updated_at") or "")[:10],
-                **meta,
-            })
-        return out
-    except Exception:
-        return []
+    resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    if resp.status_code != 200:
+        return [], f"GH:{slug} ({resp.status_code})"
+    jobs = []
+    for item in resp.json().get("jobs", []):
+        title = item.get("title", "")
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            continue
+        loc = (item.get("location") or {}).get("name", "Unspecified")
+        desc = strip_html(item.get("content", ""))
+        updated = (item.get("updated_at") or "")[:10]
+        meta = score_and_tag(title, loc, desc)
+        jobs.append({
+            "id": f"gh-{slug}-{item.get('id')}",
+            "company": slug.replace("-", " ").title(),
+            "title": title,
+            "location": loc,
+            "ats": "Greenhouse",
+            "url": item.get("absolute_url", ""),
+            "posted": updated or "Unknown",
+            "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
+            **meta,
+        })
+    return jobs, None
 
 
-def fetch_lever(slug: str) -> list[dict]:
+def fetch_lever(slug: str):
     url = f"https://api.lever.co/v0/postings/{slug}?mode=json"
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=10)
-        if r.status_code != 200 or not isinstance(r.json(), list):
-            return []
-        out = []
-        for j in r.json():
-            title = j.get("text", "")
-            if not INTERN_REGEX.search(title) or TECH_EXCLUDE.search(title):
-                continue
-            loc = (j.get("categories") or {}).get("location", "Not specified")
-            desc = (j.get("descriptionPlain") or "")[:1800]
-            meta = score_job(title, loc, desc)
-            if not meta:
-                continue
-            out.append({
-                "source": "Lever",
-                "company": slug.replace("-", " ").title(),
-                "title": title,
-                "location": loc,
-                "compensation": "Check posting",
-                "apply_url": j.get("hostedUrl", ""),
-                "updated_at": datetime.now().strftime("%Y-%m-%d"),
-                **meta,
-            })
-        return out
-    except Exception:
-        return []
+    resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    if resp.status_code != 200:
+        return [], f"LV:{slug} ({resp.status_code})"
+    data = resp.json()
+    if not isinstance(data, list):
+        return [], f"LV:{slug} (bad payload)"
+    jobs = []
+    for item in data:
+        title = item.get("text", "")
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            continue
+        cats = item.get("categories") or {}
+        loc = cats.get("location") or item.get("workplaceType") or "Unspecified"
+        desc = strip_html(
+            (item.get("descriptionPlain") or item.get("description") or "")
+            + " "
+            + " ".join(x.get("text", "") + " " + x.get("content", "") for x in (item.get("lists") or []))
+        )
+        created_ms = item.get("createdAt")
+        if isinstance(created_ms, (int, float)):
+            posted = datetime.fromtimestamp(created_ms / 1000, tz=IST).strftime("%Y-%m-%d")
+        else:
+            posted = "Unknown"
+        meta = score_and_tag(title, loc, desc)
+        jobs.append({
+            "id": f"lv-{slug}-{item.get('id')}",
+            "company": slug.replace("-", " ").title(),
+            "title": title,
+            "location": loc,
+            "ats": "Lever",
+            "url": item.get("hostedUrl", ""),
+            "posted": posted,
+            "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
+            **meta,
+        })
+    return jobs, None
 
 
-def fetch_ashby(slug: str) -> list[dict]:
+def fetch_ashby(slug: str):
     url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true"
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=10)
-        if r.status_code != 200:
-            return []
-        out = []
-        for j in r.json().get("jobs", []):
-            title = j.get("title", "")
-            if not INTERN_REGEX.search(title) or TECH_EXCLUDE.search(title):
-                continue
-            loc = j.get("location", "Not specified")
-            desc = (j.get("descriptionPlain") or "")[:1800]
-            meta = score_job(title, loc, desc)
-            if not meta:
-                continue
-            if j.get("isRemote"):
-                meta["remote"] = True
-            comp = (j.get("compensation") or {}).get("compensationTierSummary") or "Check posting"
-            out.append({
-                "source": "Ashby",
-                "company": slug.replace("-", " ").title(),
-                "title": title,
-                "location": loc,
-                "compensation": comp,
-                "apply_url": j.get("applyUrl") or j.get("jobUrl", ""),
-                "updated_at": (j.get("publishedAt") or "")[:10],
-                **meta,
-            })
-        return out
-    except Exception:
-        return []
+    resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    if resp.status_code != 200:
+        return [], f"AB:{slug} ({resp.status_code})"
+    jobs = []
+    for item in resp.json().get("jobs", []):
+        title = item.get("title", "")
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            continue
+        loc = item.get("location") or "Unspecified"
+        if item.get("isRemote") and "remote" not in loc.lower():
+            loc = f"{loc} (Remote)"
+        desc = strip_html(item.get("descriptionPlain") or item.get("descriptionHtml") or "")
+        posted = (item.get("publishedAt") or "")[:10]
+        meta = score_and_tag(title, loc, desc)
+        comp_obj = item.get("compensation") or {}
+        if comp_obj.get("compensationTierSummary"):
+            meta["comp"] = comp_obj["compensationTierSummary"]
+        jobs.append({
+            "id": f"ab-{slug}-{item.get('id')}",
+            "company": slug.replace("-", " ").title(),
+            "title": title,
+            "location": loc,
+            "ats": "Ashby",
+            "url": item.get("jobUrl", ""),
+            "posted": posted or "Unknown",
+            "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
+            **meta,
+        })
+    return jobs, None
+
+
+def fetch_smartrecruiters(slug: str):
+    url = f"https://api.smartrecruiters.com/v1/companies/{slug}/postings?limit=100"
+    resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+    if resp.status_code != 200:
+        return [], f"SR:{slug} ({resp.status_code})"
+    jobs = []
+    for item in resp.json().get("content", []):
+        title = item.get("name", "")
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            continue
+        loc_obj = item.get("location") or {}
+        loc = ", ".join(filter(None, [loc_obj.get("city"), loc_obj.get("country")])) or "Unspecified"
+        if loc_obj.get("remote"):
+            loc = f"{loc} (Remote)"
+        posted = (item.get("releasedDate") or "")[:10]
+        job_id = item.get("id")
+        apply_url = f"https://jobs.smartrecruiters.com/{slug}/{job_id}"
+        meta = score_and_tag(title, loc, title)
+        jobs.append({
+            "id": f"sr-{slug}-{job_id}",
+            "company": slug,
+            "title": title,
+            "location": loc,
+            "ats": "SmartRecruiters",
+            "url": apply_url,
+            "posted": posted or "Unknown",
+            "snippet": f"Direct SmartRecruiters posting at {slug} ({loc}).",
+            **meta,
+        })
+    return jobs, None
 
 
 def main():
-    print("Fetching live direct-ATS internships...")
     tasks = []
-    results = []
-    with ThreadPoolExecutor(max_workers=15) as pool:
-        for s in COMPANIES["greenhouse"]:
-            tasks.append(pool.submit(fetch_greenhouse, s))
-        for s in COMPANIES["lever"]:
-            tasks.append(pool.submit(fetch_lever, s))
-        for s in COMPANIES["ashby"]:
-            tasks.append(pool.submit(fetch_ashby, s))
-        for f in as_completed(tasks):
-            results.extend(f.result())
+    all_jobs = []
+    errors = []
 
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        for ats, slugs in COMPANIES.items():
+            fn = {
+                "greenhouse": fetch_greenhouse,
+                "lever": fetch_lever,
+                "ashby": fetch_ashby,
+                "smartrecruiters": fetch_smartrecruiters,
+            }[ats]
+            for slug in sorted(set(slugs)):
+                tasks.append(pool.submit(fn, slug))
+
+        for future in as_completed(tasks):
+            try:
+                jobs, err = future.result()
+                all_jobs.extend(jobs)
+                if err:
+                    errors.append(err)
+            except Exception as exc:
+                errors.append(str(exc)[:80])
+
+    # Deduplicate by apply URL
     seen = set()
-    unique = []
-    for job in results:
-        if job["apply_url"] and job["apply_url"] not in seen:
-            seen.add(job["apply_url"])
-            unique.append(job)
+    unique_jobs = []
+    for job in all_jobs:
+        if job["url"] and job["url"] not in seen:
+            seen.add(job["url"])
+            unique_jobs.append(job)
 
-    unique.sort(key=lambda x: (x["score"], x["remote"], x["india_friendly"]), reverse=True)
+    unique_jobs.sort(key=lambda j: (j["score"], j["posted"]), reverse=True)
 
+    print(f"Fetched {len(unique_jobs)} unique internships across {len(tasks)} boards.")
+    if errors:
+        print(f"Skipped/unavailable boards ({len(errors)}): " + ", ".join(errors[:20]))
+
+    # Empty-run safeguard: don't overwrite a good jobs.json if network failed
+    if not unique_jobs and os.path.exists("jobs.json"):
+        print("WARNING: 0 jobs fetched; keeping existing jobs.json untouched.")
+        return
+
+    payload = {
+        "updated_at": datetime.now(IST).strftime("%Y-%m-%d %H:%M IST"),
+        "total": len(unique_jobs),
+        "boards_checked": len(tasks),
+        "jobs": unique_jobs,
+    }
     with open("jobs.json", "w", encoding="utf-8") as f:
-        json.dump(
-            {
-                "updated": datetime.now().strftime("%Y-%m-%d %H:%M IST"),
-                "count": len(unique),
-                "jobs": unique,
-            },
-            f,
-            indent=2,
-            ensure_ascii=False,
-        )
-    print(f"Done! Saved {len(unique)} verified direct-apply internships to jobs.json")
+        json.dump(payload, f, ensure_ascii=False, indent=2)
 
 
 if __name__ == "__main__":
