@@ -20,8 +20,6 @@
     h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; }
     .meta { font-size: 0.84rem; color: var(--muted); }
     .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    /* Big-Tech Official Portals Strip */
     .portals {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       padding: 12px 14px; margin-bottom: 14px;
@@ -34,8 +32,6 @@
       padding: 4px 10px; border-radius: 999px; transition: background 0.15s;
     }
     .portal-link:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    /* Sticky Controls */
     .controls {
       position: sticky; top: 0; z-index: 10; background: rgba(10,14,22,0.96);
       backdrop-filter: blur(8px); padding: 10px 0 12px; border-bottom: 1px solid var(--border);
@@ -53,8 +49,6 @@
       border-radius: 999px; padding: 4px 11px; font-size: 0.78rem; cursor: pointer;
     }
     .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    /* Cards */
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(335px, 1fr)); gap: 13px; }
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 12px;
@@ -80,9 +74,9 @@
     .badge.purple { color: var(--purple); border-color: rgba(168,85,247,0.45); }
     .badge.new { color: var(--pink); border-color: rgba(236,72,153,0.5); font-weight: 700; }
     .snippet { font-size: 0.79rem; color: var(--muted); }
-    .actions { display: flex; gap: 7px; margin-top: auto; padding-top: 6px; align-items: center; }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; align-items: center; }
     .btn {
-      font-size: 0.78rem; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+      font-size: 0.76rem; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border);
       background: transparent; color: var(--text); cursor: pointer; text-decoration: none;
     }
     .btn:hover { border-color: var(--accent); }
@@ -100,6 +94,7 @@
       </div>
       <div class="top-actions">
         <span class="meta" id="updated"></span>
+        <button class="btn" onclick="setupGistSync()" title="Optional auto-sync via private GitHub Gist">Cloud Sync</button>
         <button class="btn" onclick="exportState()" title="Backup Saved & Applied list">Export</button>
         <button class="btn" onclick="document.getElementById('imp').click()" title="Restore on another device">Import</button>
         <input id="imp" type="file" accept=".json" style="display:none" onchange="importState(event)" />
@@ -107,7 +102,7 @@
     </header>
 
     <section class="portals">
-      <div class="portals-title">Official Big-Tech &amp; Non-Scrapable Student Portals (Direct Links)</div>
+      <div class="portals-title">Official Big-Tech &amp; Login-Walled Boards (One-Click Filtered Links)</div>
       <div class="portal-links">
         <a class="portal-link" href="https://www.google.com/about/careers/applications/jobs/results/?target_level=INTERN_AND_APPRENTICE" target="_blank" rel="noopener">Google</a>
         <a class="portal-link" href="https://careers.microsoft.com/v2/global/en/university-internships.html" target="_blank" rel="noopener">Microsoft</a>
@@ -119,8 +114,10 @@
         <a class="portal-link" href="https://careers.oracle.com/jobs/#en/sites/jobsearch/requisitions?keyword=intern" target="_blank" rel="noopener">Oracle</a>
         <a class="portal-link" href="https://www.salesforce.com/company/careers/university-recruiting/" target="_blank" rel="noopener">Salesforce</a>
         <a class="portal-link" href="https://careers.jpmorgan.com/us/en/students/programs" target="_blank" rel="noopener">JPMorganChase</a>
-        <a class="portal-link" href="https://www.flipkartcareers.com/" target="_blank" rel="noopener">Flipkart</a>
-        <a class="portal-link" href="https://summerofcode.withgoogle.com/" target="_blank" rel="noopener">GSoC</a>
+        <a class="portal-link" href="https://www.linkedin.com/jobs/search/?keywords=software%20engineer%20intern&location=India" target="_blank" rel="noopener">LinkedIn (India)</a>
+        <a class="portal-link" href="https://internshala.com/internships/computer-science-internship/" target="_blank" rel="noopener">Internshala</a>
+        <a class="portal-link" href="https://unstop.com/internships" target="_blank" rel="noopener">Unstop</a>
+        <a class="portal-link" href="https://wellfound.com/jobs" target="_blank" rel="noopener">Wellfound</a>
       </div>
     </section>
 
@@ -141,11 +138,13 @@
           <option value="newest">Sort: Newest Posted</option>
         </select>
         <select id="ats">
-          <option value="all">All ATS</option>
+          <option value="all">All Sources</option>
           <option value="Greenhouse">Greenhouse</option>
           <option value="Lever">Lever</option>
           <option value="Ashby">Ashby</option>
           <option value="SmartRecruiters">SmartRecruiters</option>
+          <option value="Workday">Workday</option>
+          <option value="BigTechFeed">BigTechFeed</option>
         </select>
       </div>
       <div class="chips" id="chips">
@@ -178,6 +177,52 @@
     const persist = () => {
       localStorage.setItem("ats_saved", JSON.stringify([...state.saved]));
       localStorage.setItem("ats_applied", JSON.stringify([...state.applied]));
+      pushToGist();
+    };
+
+    // Optional private GitHub Gist Cloud Sync
+    async function pushToGist() {
+      const id = localStorage.getItem("ats_gist_id");
+      const tok = localStorage.getItem("ats_gist_tok");
+      if (!id || !tok) return;
+      try {
+        await fetch(`https://api.github.com/gists/${id}`, {
+          method: "PATCH",
+          headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ files: { "tracker.json": { content: JSON.stringify({ saved: [...state.saved], applied: [...state.applied] }) } } }),
+        });
+      } catch {}
+    }
+
+    async function pullFromGist() {
+      const id = localStorage.getItem("ats_gist_id");
+      const tok = localStorage.getItem("ats_gist_tok");
+      if (!id || !tok) return;
+      try {
+        const res = await fetch(`https://api.github.com/gists/${id}`, { headers: { Authorization: `Bearer ${tok}` } });
+        const data = await res.json();
+        const parsed = JSON.parse(data.files["tracker.json"].content || "{}");
+        (parsed.saved || []).forEach((x) => state.saved.add(x));
+        (parsed.applied || []).forEach((x) => state.applied.add(x));
+        localStorage.setItem("ats_saved", JSON.stringify([...state.saved]));
+        localStorage.setItem("ats_applied", JSON.stringify([...state.applied]));
+        render();
+      } catch {}
+    }
+
+    window.setupGistSync = () => {
+      const id = prompt("Private GitHub Gist ID (leave blank to disable):", localStorage.getItem("ats_gist_id") || "");
+      if (id === null) return;
+      if (!id.trim()) {
+        localStorage.removeItem("ats_gist_id"); localStorage.removeItem("ats_gist_tok");
+        alert("Cloud Sync disabled."); return;
+      }
+      const tok = prompt("GitHub token (gist scope only):", localStorage.getItem("ats_gist_tok") || "");
+      if (!tok) return;
+      localStorage.setItem("ats_gist_id", id.trim());
+      localStorage.setItem("ats_gist_tok", tok.trim());
+      pullFromGist().then(() => pushToGist());
+      alert("Cloud Sync enabled!");
     };
 
     window.exportState = () => {
@@ -213,14 +258,12 @@
         if (ats !== "all" && j.ats !== ats) return false;
         if (year === "open" && (j.grad_years || []).length > 0) return false;
         if (year !== "all" && year !== "open" && !(j.grad_years || []).includes(year)) return false;
-
         if (state.filter === "new" && !j.is_new) return false;
         if (state.filter === "india" && j.eligibility !== "India") return false;
         if (state.filter === "remote" && j.eligibility !== "Remote Global") return false;
         if (state.filter === "sponsor" && j.eligibility !== "Sponsorship / Relocation") return false;
         if (state.filter === "saved" && !state.saved.has(j.id)) return false;
         if (state.filter === "applied" && !state.applied.has(j.id)) return false;
-
         if (q) {
           const hay = `${j.company} ${j.title} ${j.location} ${(j.skills || []).join(" ")}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -242,8 +285,7 @@
       const grid = document.getElementById("grid");
       const empty = document.getElementById("empty");
       if (!list.length) {
-        grid.innerHTML = "";
-        empty.style.display = "block";
+        grid.innerHTML = ""; empty.style.display = "block";
         empty.textContent = "No matching internships for this filter. Try switching Year to 'All Batches' or Region to 'All Worldwide'.";
         return;
       }
@@ -253,6 +295,7 @@
         const isSaved = state.saved.has(j.id);
         const isApplied = state.applied.has(j.id);
         const eligClass = j.india_friendly ? "green" : (j.eligibility === "Region Restricted" ? "amber" : "");
+        const checkUrl = `https://www.google.com/search?q=${encodeURIComponent(j.company + " software engineer intern visa sponsorship 2027 2029")}`;
         return `
           <article class="card ${isApplied ? "applied" : ""}">
             <div class="top">
@@ -271,6 +314,7 @@
             <div class="actions">
               <button class="btn ${isSaved ? "active" : ""}" onclick="toggleSave('${esc(j.id)}')">${isSaved ? "★ Saved" : "☆ Save"}</button>
               <button class="btn ${isApplied ? "active" : ""}" onclick="toggleApplied('${esc(j.id)}')">${isApplied ? "✓ Applied" : "Mark Applied"}</button>
+              <a class="btn" href="${checkUrl}" target="_blank" rel="noopener">Check Visa/Batch</a>
               <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Direct Apply →</a>
             </div>
           </article>`;
@@ -305,6 +349,7 @@
         document.getElementById("updated").textContent =
           `Updated: ${data.updated_at || "recently"} • ${data.boards_checked || "?"} boards (${data.boards_skipped || 0} skipped)`;
         render();
+        pullFromGist();
       })
       .catch((err) => {
         document.getElementById("stats").textContent = "Could not load jobs.json (" + err.message + ").";
