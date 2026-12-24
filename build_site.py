@@ -9,8 +9,26 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 IST = timezone(timedelta(hours=5, minutes=30))
-HEADERS = {"User-Agent": "DirectATS-Internship-Finder/6.0 (github.com/parisingh2006)"}
+HEADERS = {"User-Agent": "DirectATS-Internship-Finder/9.0 (github.com/parisingh2006)"}
 TIMEOUT = 12
+MAX_AGE_DAYS = 90
+
+# Optional public community JSON feeds (covers Google, Microsoft, Apple, Amazon, etc.)
+COMMUNITY_FEEDS = [
+    (
+        "Simplify2027",
+        "https://raw.githubusercontent.com/SimplifyJobs/Summer2027-Internships/dev/.github/scripts/listings.json",
+    ),
+]
+
+# Companies known to occasionally hire international/2nd-year undergrads or sponsor visas
+KNOWN_FRIENDLY = {
+    "google", "microsoft", "amazon", "apple", "atlassian", "rubrik", "stripe",
+    "databricks", "mongodb", "figma", "razorpay", "phonepe", "cred", "meesho",
+    "groww", "inmobi", "zomato", "swiggy", "freshworks", "chargebee", "druva",
+    "tekion", "icertis", "mindtickle", "clevertap", "moengage", "harness",
+    "postman", "browserstack", "sarvam", "krutrim", "devrev", "composio",
+}
 
 COMPANIES = {
     "greenhouse": [
@@ -27,7 +45,6 @@ COMPANIES = {
         "sourcegraph", "linear", "airtable", "notion", "checkr", "deel",
         "remotecom", "mercury", "ramp", "benchling", "tempus", "nuro",
         "zscaler", "rubrik", "purestorage", "nutanix", "cohesity", "crowdstrike",
-        # India / Global with India Engineering Hubs
         "phonepe", "razorpay", "cred", "meesho", "groww", "inmobi", "zomato",
         "swiggy", "tekion", "druva", "icertis", "chargebee", "freshworks",
         "mindtickle", "clevertap", "moengage", "harness",
@@ -50,6 +67,12 @@ COMPANIES = {
         "Visa", "BoschGroup", "WesternDigital", "PubMatic", "Square",
         "DeliveryHero", "Skyscanner", "Adidas", "IKEA", "Siemens",
     ],
+    "workday": [
+        ("nvidia", "wd5", "NVIDIAExternalCareerSite"),
+        ("adobe", "wd5", "external_experienced"),
+        ("salesforce", "wd12", "External_Career_Site"),
+        ("paypal", "wd1", "jobs"),
+    ],
 }
 
 INTERN_RE = re.compile(
@@ -57,7 +80,7 @@ INTERN_RE = re.compile(
     re.I,
 )
 EXCLUDE_RE = re.compile(
-    r"\b(marketing|sales|recruiter|recruiting|talent\s+acquisition|hr\b|human\s+resources|legal|counsel|accounting|finance\s+intern|payroll|communications|public\s+relations|social\s+media|graphic\s+design|fashion|merchandising|copywriter|content\s+writer|event|facilities|office\s+manager|supply\s+chain|logistics|clinical|nursing|pharmacy)\b",
+    r"\b(phd|ph\.d|doctorate|ms/phd|mba\b|master'?s\s+only|high\s+school|marketing|sales|recruiter|recruiting|talent\s+acquisition|hr\b|human\s+resources|people\s+(partner|ops|operations|relations|experience)|legal|counsel|tax\b|accounting|accountant|audit\b|finance\s+(intern|analyst)|financial\s+(analyst|reporting)|treasury|payroll|communications|public\s+relations|social\s+media|graphic\s+design|product\s+design|content\s+design|motion\s+design|video\s+production|animator|fashion|merchandising|copywriter|content\s+writer|event|facilities|office\s+manager|supply\s+chain|logistics|mechanical|industrialization|electroplating|thin[-\s]?film|manufacturing|process\s+engineer|lab\s+engineer|clinical|nursing|pharmacy|account\s+manager|business\s+development|paid\s+social|catalog\s+content|category\s+management|athlete|general\s+ledger|administrative\s+assistant|demand\s+planning|service\s+workshop|policy\s+intern|government\s+affairs|external\s+affairs|investor\s+relations|strategic\s+sourcing|procurement|workplace\s+intern)\b",
     re.I,
 )
 GRAD_CONTEXT_RE = re.compile(
@@ -66,6 +89,14 @@ GRAD_CONTEXT_RE = re.compile(
 )
 BEFORE_YEAR_RE = re.compile(
     r"\b(?:before|prior\s+to|no\s+later\s+than)\s+(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\w*\s+)?(2026|2027|2028|2029|2030)\b",
+    re.I,
+)
+PAY_RE = re.compile(
+    r"(?:\$\s?\d{2,3}(?:,\d{3})?(?:\s*[-–]\s*\$?\d{2,3}(?:,\d{3})?)?(?:\s*(?:/hr|/hour|per\s+hour|/mo|/month|per\s+month|/yr|/year|k\s*per\s*month))|₹\s?\d{1,3}(?:,\d{2,3})+(?:\s*(?:/mo|/month|per\s+month))?)",
+    re.I,
+)
+COUNTRY_LOCK_RE = re.compile(
+    r"\b(united\s+states\s*[-–]?\s*remote|remote\s*[-–,]?\s*(us|usa|u\.s\.|united\s+states|uk|united\s+kingdom|ireland|canada|eu|europe|emea|germany|france|spain|poland|brazil|belgrade|serbia|mexico)|us\s+only|usa\s+only|must\s+be\s+located\s+in\s+the\s+(us|u\.s\.|united\s+states|uk|eu|canada)|u\.?s\.?\s+citizen|security\s+clearance|itar|export\s+control|no\s+sponsorship|cannot\s+sponsor|unable\s+to\s+sponsor|without\s+(visa\s+)?sponsorship|authorized\s+to\s+work\s+in\s+the\s+(u\.?s\.?|united\s+states|uk|eu|canada))\b",
     re.I,
 )
 SKILLS = [
@@ -79,10 +110,13 @@ SKILLS = [
 ]
 
 
-def fetch_json(url: str, retries: int = 2, backoff: float = 1.5):
+def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "GET", json_body=None):
     for attempt in range(retries + 1):
         try:
-            resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+            if method == "POST":
+                resp = requests.post(url, headers=HEADERS, json=json_body, timeout=TIMEOUT)
+            else:
+                resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
             if resp.status_code == 200:
                 return resp.json(), None
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
@@ -127,7 +161,32 @@ def normalize_title(title: str) -> str:
     return re.sub(r"\W+", "", t)
 
 
-def score_and_tag(title: str, location: str, full_text: str):
+def is_recent(posted: str) -> bool:
+    if not posted or posted == "Unknown":
+        return True
+    try:
+        dt = datetime.strptime(posted[:10], "%Y-%m-%d").replace(tzinfo=IST)
+        return (datetime.now(IST) - dt).days <= MAX_AGE_DAYS
+    except ValueError:
+        return True
+
+
+def parse_workday_date(posted_str: str) -> str:
+    if not posted_str:
+        return "Unknown"
+    s = posted_str.lower()
+    now = datetime.now(IST)
+    if "today" in s:
+        return now.strftime("%Y-%m-%d")
+    if "yesterday" in s:
+        return (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    m = re.search(r"(\d+)\+?\s*day", s)
+    if m:
+        return (now - timedelta(days=int(m.group(1)))).strftime("%Y-%m-%d")
+    return "Unknown"
+
+
+def score_and_tag(company: str, title: str, location: str, full_text: str):
     combined = f"{title} {location} {full_text}".lower()
     loc_lower = (location or "").lower()
 
@@ -145,29 +204,25 @@ def score_and_tag(title: str, location: str, full_text: str):
             loc_lower,
         )
     )
-    us_eu_only = bool(
-        re.search(
-            r"\b(us\s+only|united\s+states\s+only|usa\s+only|must\s+be\s+located\s+in\s+the\s+(us|u\.s\.|united\s+states|uk|eu|canada)|u\.?s\.?\s+citizen|security\s+clearance|itar|export\s+control|no\s+sponsorship|cannot\s+sponsor|unable\s+to\s+sponsor|without\s+(visa\s+)?sponsorship|authorized\s+to\s+work\s+in\s+the\s+(u\.?s\.?|united\s+states|uk))\b",
-            combined,
-        )
-    )
+    country_locked = bool(COUNTRY_LOCK_RE.search(loc_lower + " " + combined[:600]))
     has_remote = bool(re.search(r"\b(remote|work\s+from\s+home|anywhere|distributed|global)\b", loc_lower + " " + title.lower()))
     sponsorship_ok = bool(re.search(r"\b(visa\s+sponsorship|sponsorship\s+(is\s+)?available|relocation\s+(support|assistance))\b", combined))
 
     if is_india_loc:
         eligibility, india_friendly = "India", True
-    elif has_remote and not us_eu_only:
+    elif has_remote and not country_locked:
         eligibility, india_friendly = "Remote Global", True
-    elif sponsorship_ok and not us_eu_only:
+    elif sponsorship_ok and not country_locked:
         eligibility, india_friendly = "Sponsorship / Relocation", True
-    elif us_eu_only:
+    elif country_locked:
         eligibility, india_friendly = "Region Restricted", False
     else:
         eligibility, india_friendly = "International", False
 
     grad_years, excluded_years = extract_grad_years(combined)
+    comp_key = re.sub(r"\W+", "", company.lower())
     if not grad_years:
-        batch_fit = "Open / Check"
+        batch_fit = "Check (Likely Open)" if comp_key in KNOWN_FRIENDLY else "Open / Check"
     elif "2029" in grad_years and "2029" not in excluded_years:
         batch_fit = "2029 Eligible"
     elif "2028" in grad_years:
@@ -177,11 +232,7 @@ def score_and_tag(title: str, location: str, full_text: str):
     else:
         batch_fit = f"{grad_years[0]} Listed"
 
-    pay_match = re.search(
-        r"(\$\s?\d{2,3}(?:,\d{3})?(?:\s*[-–]\s*\$?\d{2,3}(?:,\d{3})?)?(?:\s*(?:/hr|/hour|per hour|per month|/month|/yr|year))?|₹\s?\d{1,3}(?:,\d{2,3})+|\b\d{2,3}\s?k\s*(?:inr|usd)?\s*/\s*month)",
-        full_text,
-        re.I,
-    )
+    pay_match = PAY_RE.search(full_text)
     comp = pay_match.group(0).strip() if pay_match else "See posting"
 
     return {
@@ -197,22 +248,22 @@ def score_and_tag(title: str, location: str, full_text: str):
 
 
 def fetch_greenhouse(slug: str):
-    url = f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true&pay_transparency=true"
-    data, err = fetch_json(url)
+    data, err = fetch_json(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true&pay_transparency=true")
     if err or not isinstance(data, dict):
         return [], f"GH:{slug} ({err})"
     jobs = []
+    comp_name = slug.replace("-", " ").title()
     for item in data.get("jobs", []):
         title = item.get("title", "")
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+        posted = (item.get("updated_at") or "")[:10] or "Unknown"
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
             continue
         loc = (item.get("location") or {}).get("name", "Unspecified")
         desc = strip_html(item.get("content", ""))
-        posted = (item.get("updated_at") or "")[:10] or "Unknown"
-        meta = score_and_tag(title, loc, desc)
+        meta = score_and_tag(comp_name, title, loc, desc)
         jobs.append({
             "id": f"gh-{slug}-{item.get('id')}",
-            "company": slug.replace("-", " ").title(),
+            "company": comp_name,
             "title": title,
             "location": loc,
             "ats": "Greenhouse",
@@ -232,9 +283,12 @@ def fetch_lever(slug: str):
     if err or not isinstance(data, list):
         return [], f"LV:{slug} ({err})"
     jobs = []
+    comp_name = slug.replace("-", " ").title()
     for item in data:
         title = item.get("text", "")
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+        created_ms = item.get("createdAt")
+        posted = datetime.fromtimestamp(created_ms / 1000, tz=IST).strftime("%Y-%m-%d") if isinstance(created_ms, (int, float)) else "Unknown"
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
             continue
         cats = item.get("categories") or {}
         loc = cats.get("location") or item.get("workplaceType") or "Unspecified"
@@ -243,12 +297,10 @@ def fetch_lever(slug: str):
             + " "
             + " ".join(x.get("text", "") + " " + x.get("content", "") for x in (item.get("lists") or []))
         )
-        created_ms = item.get("createdAt")
-        posted = datetime.fromtimestamp(created_ms / 1000, tz=IST).strftime("%Y-%m-%d") if isinstance(created_ms, (int, float)) else "Unknown"
-        meta = score_and_tag(title, loc, desc)
+        meta = score_and_tag(comp_name, title, loc, desc)
         jobs.append({
             "id": f"lv-{slug}-{item.get('id')}",
-            "company": slug.replace("-", " ").title(),
+            "company": comp_name,
             "title": title,
             "location": loc,
             "ats": "Lever",
@@ -262,29 +314,29 @@ def fetch_lever(slug: str):
 
 
 def fetch_ashby(slug: str):
-    url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true"
-    data, err = fetch_json(url)
+    data, err = fetch_json(f"https://api.ashbyhq.com/posting-api/job-board/{slug}?includeCompensation=true")
     if err or not isinstance(data, dict):
         return [], f"AB:{slug} ({err})"
     jobs = []
+    comp_name = slug.replace("-", " ").title()
     for item in data.get("jobs", []):
         if item.get("isListed") is False:
             continue
         title = item.get("title", "")
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+        posted = (item.get("publishedAt") or "")[:10] or "Unknown"
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
             continue
         loc = item.get("location") or "Unspecified"
         if item.get("isRemote") and "remote" not in loc.lower():
             loc = f"{loc} (Remote)"
         desc = strip_html(item.get("descriptionPlain") or item.get("descriptionHtml") or "")
-        posted = (item.get("publishedAt") or "")[:10] or "Unknown"
-        meta = score_and_tag(title, loc, desc)
+        meta = score_and_tag(comp_name, title, loc, desc)
         comp_obj = item.get("compensation") or {}
         if comp_obj.get("compensationTierSummary"):
             meta["comp"] = comp_obj["compensationTierSummary"]
         jobs.append({
             "id": f"ab-{slug}-{item.get('id')}",
-            "company": slug.replace("-", " ").title(),
+            "company": comp_name,
             "title": title,
             "location": loc,
             "ats": "Ashby",
@@ -309,13 +361,13 @@ def fetch_smartrecruiters(slug: str):
             break
         for item in content:
             title = item.get("name", "")
-            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            posted = (item.get("releasedDate") or "")[:10] or "Unknown"
+            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
                 continue
             loc_obj = item.get("location") or {}
             loc = ", ".join(filter(None, [loc_obj.get("city"), loc_obj.get("country")])) or "Unspecified"
             if loc_obj.get("remote"):
                 loc = f"{loc} (Remote)"
-            posted = (item.get("releasedDate") or "")[:10] or "Unknown"
             job_id = item.get("id")
             desc = ""
             detail, d_err = fetch_json(f"https://api.smartrecruiters.com/v1/companies/{slug}/postings/{job_id}")
@@ -323,7 +375,7 @@ def fetch_smartrecruiters(slug: str):
                 sections = (detail.get("jobAd") or {}).get("sections") or {}
                 raw_desc = " ".join((s or {}).get("text", "") for s in sections.values() if isinstance(s, dict))
                 desc = strip_html(raw_desc)
-            meta = score_and_tag(title, loc, desc or title)
+            meta = score_and_tag(slug, title, loc, desc or title)
             jobs.append({
                 "id": f"sr-{slug}-{job_id}",
                 "company": slug,
@@ -339,6 +391,89 @@ def fetch_smartrecruiters(slug: str):
         if len(content) < limit:
             break
         offset += limit
+    return jobs, None
+
+
+def fetch_workday(entry):
+    tenant, wd_host, site = entry
+    base = f"https://{tenant}.{wd_host}.myworkdayjobs.com"
+    list_url = f"{base}/wday/cxs/{tenant}/{site}/jobs"
+    jobs = []
+    limit, max_pages = 20, 5
+    comp_name = tenant.title()
+
+    for page in range(max_pages):
+        payload = {"appliedFacets": {}, "limit": limit, "offset": page * limit, "searchText": "intern"}
+        data, err = fetch_json(list_url, method="POST", json_body=payload)
+        if err or not isinstance(data, dict):
+            return jobs, (f"WD:{tenant} ({err})" if not jobs else None)
+        postings = data.get("jobPostings", [])
+        if not postings:
+            break
+        for item in postings:
+            title = item.get("title", "")
+            posted = parse_workday_date(item.get("postedOn", ""))
+            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
+                continue
+            loc = item.get("locationsText") or "Unspecified"
+            ext_path = item.get("externalPath", "")
+            job_url = f"{base}/{site}{ext_path}" if ext_path else base
+            desc = ""
+            if ext_path:
+                detail, d_err = fetch_json(f"{base}/wday/cxs/{tenant}/{site}{ext_path}")
+                if not d_err and isinstance(detail, dict):
+                    desc = strip_html((detail.get("jobPostingInfo") or {}).get("jobDescription", ""))
+            meta = score_and_tag(comp_name, title, loc, desc or title)
+            jobs.append({
+                "id": f"wd-{tenant}-{re.sub(r'\\W+', '', ext_path)[-16:]}",
+                "company": comp_name,
+                "title": title,
+                "location": loc,
+                "ats": "Workday",
+                "url": job_url,
+                "posted": posted,
+                "snippet": (desc[:220] + ("..." if len(desc) > 220 else "")) if desc else f"Direct Workday posting at {comp_name} ({loc}).",
+                "_full": desc[:2500],
+                **meta,
+            })
+        if len(postings) < limit:
+            break
+    return jobs, None
+
+
+def fetch_community_feed(entry):
+    source_name, raw_url = entry
+    data, err = fetch_json(raw_url)
+    if err or not isinstance(data, list):
+        return [], f"FEED:{source_name} ({err})"
+    jobs = []
+    for item in data:
+        if not item.get("active", True):
+            continue
+        title = item.get("title", "")
+        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            continue
+        company = item.get("company_name", source_name)
+        locations = item.get("locations") or []
+        loc = ", ".join(locations[:3]) if isinstance(locations, list) else str(locations or "Unspecified")
+        url = item.get("url", "")
+        ts = item.get("date_posted") or item.get("date_updated")
+        posted = datetime.fromtimestamp(ts, tz=IST).strftime("%Y-%m-%d") if isinstance(ts, (int, float)) else "Unknown"
+        if not is_recent(posted):
+            continue
+        meta = score_and_tag(company, title, loc, f"{title} {company} {loc}")
+        jobs.append({
+            "id": f"cf-{re.sub(r'\\W+', '', company.lower())}-{re.sub(r'\\W+', '', title.lower())[:18]}",
+            "company": company,
+            "title": title,
+            "location": loc,
+            "ats": "BigTechFeed",
+            "url": url,
+            "posted": posted,
+            "snippet": f"Verified listing from {source_name} ({loc}).",
+            "_full": f"{title} {company} {loc}",
+            **meta,
+        })
     return jobs, None
 
 
@@ -392,7 +527,6 @@ def main():
     now_iso = now_dt.isoformat()
     cutoff_24h = now_dt - timedelta(hours=24)
 
-    # Read previous live jobs.json from Pages (so zero git commits needed!)
     prev_seen = {}
     pages_url = os.getenv("PAGES_JOBS_URL", "")
     if pages_url:
@@ -400,25 +534,21 @@ def main():
         if not err and isinstance(prev_data, dict):
             for j in prev_data.get("jobs", []):
                 prev_seen[j["id"]] = j.get("first_seen", "")
-    elif os.path.exists("jobs.json"):
-        try:
-            with open("jobs.json", "r", encoding="utf-8") as f:
-                for j in json.load(f).get("jobs", []):
-                    prev_seen[j["id"]] = j.get("first_seen", "")
-        except Exception:
-            pass
 
     tasks, all_jobs, errors = [], [], []
     with ThreadPoolExecutor(max_workers=12) as pool:
-        for ats, slugs in COMPANIES.items():
+        for ats, entries in COMPANIES.items():
             fn = {
                 "greenhouse": fetch_greenhouse,
                 "lever": fetch_lever,
                 "ashby": fetch_ashby,
                 "smartrecruiters": fetch_smartrecruiters,
+                "workday": fetch_workday,
             }[ats]
-            for slug in sorted(set(slugs)):
-                tasks.append(pool.submit(fn, slug))
+            for entry in entries:
+                tasks.append(pool.submit(fn, entry))
+        for feed in COMMUNITY_FEEDS:
+            tasks.append(pool.submit(fetch_community_feed, feed))
         for future in as_completed(tasks):
             try:
                 jobs, err = future.result()
@@ -451,14 +581,13 @@ def main():
             job["is_new"] = False
         unique_jobs.append(job)
 
-    unique_jobs.sort(key=lambda j: (j["is_new"], j["score"], j["posted"]), reverse=True)
+    unique_jobs.sort(key=lambda j: (j["is_new"], j["india_friendly"], j["score"], j["posted"]), reverse=True)
 
-    # Optional Gemini AI verification pass (uses gemini-3.5-flash-lite)
     ai_checks = 0
     for job in unique_jobs:
-        if ai_checks >= 15:
+        if ai_checks >= 30:
             break
-        if job["is_new"] and job["batch_fit"] == "Open / Check":
+        if job["is_new"] and "Check" in job["batch_fit"]:
             verdict = ai_verify_eligibility(job["title"], job["location"], job.get("_full", ""))
             if verdict:
                 if verdict.get("batch_2029_ok"):
@@ -470,16 +599,15 @@ def main():
                     job["snippet"] = verdict["summary"]
                 ai_checks += 1
 
-    # Strip internal full text before writing jobs.json
     for job in unique_jobs:
         job.pop("_full", None)
 
     new_priority = [j for j in unique_jobs if j["is_new"] and (j["india_friendly"] or "2029" in j["grad_years"])]
     notify_telegram(new_priority)
 
-    print(f"Fetched {len(unique_jobs)} unique internships ({len(new_priority)} new priority, {ai_checks} AI-checked) across {len(tasks)} boards.")
+    print(f"Fetched {len(unique_jobs)} clean internships ({len(new_priority)} new priority, {ai_checks} AI-checked) across {len(tasks)} boards.")
     if errors:
-        print(f"Skipped boards ({len(errors)}): " + ", ".join(errors[:25]))
+        print("DEAD_SLUGS_TO_REMOVE: " + json.dumps(sorted(errors)))
 
     if not unique_jobs:
         raise SystemExit("WARNING: 0 jobs fetched; aborting deploy so previous live site stays intact.")
