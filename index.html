@@ -6,434 +6,413 @@
   <title>DirectATS — Worldwide Internship Finder</title>
   <style>
     :root {
-      --bg: #0a0e16; --card: #121926; --card-hover: #172032; --border: #223047;
-      --text: #e7eef8; --muted: #8ea0bd; --accent: #4f8cff;
-      --green: #22c55e; --amber: #f59e0b; --purple: #a855f7; --pink: #ec4899;
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * { box-sizing: border-box; }
     body {
+      margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg); color: var(--text); line-height: 1.45; padding: 18px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
-    .wrap { max-width: 1200px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 14px; }
-    h1 { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; }
-    .meta { font-size: 0.84rem; color: var(--muted); }
-    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    .controls {
-      position: sticky; top: 0; z-index: 10; background: rgba(10,14,22,0.96);
-      backdrop-filter: blur(8px); padding: 10px 0 12px; border-bottom: 1px solid var(--border);
-      margin-bottom: 16px; display: flex; flex-direction: column; gap: 9px;
+    header {
+      background: #0b1220;
+      border-bottom: 1px solid var(--border);
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
     }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input[type="search"], select {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 11px; font-size: 0.88rem;
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
     }
-    input[type="search"] { flex: 1; min-width: 220px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .chip {
-      background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 999px; padding: 4px 11px; font-size: 0.78rem; cursor: pointer;
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
-    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(335px, 1fr)); gap: 13px; }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+    .meta {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button, .btn-link {
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-dark {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-dark:hover { background: var(--card-hover); }
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    @media (max-width: 820px) {
+      .filters { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 520px) {
+      .filters { grid-template-columns: 1fr; }
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+    main {
+      padding: 20px 16px 40px;
+    }
+    .stats-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .status-pill {
+      color: var(--green);
+      font-weight: 500;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 14px;
+    }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
-      padding: 15px; display: flex; flex-direction: column; gap: 9px; transition: border-color 0.15s, background 0.15s;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .card:hover { background: var(--card-hover); border-color: #354b6e; }
-    .card.applied { opacity: 0.62; border-color: var(--green); }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .company { font-size: 0.8rem; color: var(--accent); font-weight: 600; }
-    .score {
-      background: rgba(79,140,255,0.16); color: #8ab4ff; font-size: 0.76rem;
-      font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap;
+    .card:hover {
+      background: var(--card-hover);
+      border-color: var(--accent);
     }
-    .score.resume { background: rgba(34,197,94,0.18); color: #4ade80; }
-    .title { font-size: 0.98rem; font-weight: 600; }
-    .loc { font-size: 0.8rem; color: var(--muted); }
-    .badges { display: flex; flex-wrap: wrap; gap: 5px; }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .company {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #60a5fa;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .title {
+      margin: 4px 0 6px;
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .location {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
     .badge {
-      font-size: 0.7rem; padding: 2px 7px; border-radius: 6px;
-      border: 1px solid var(--border); color: var(--muted);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: #cbd5e1;
     }
-    .badge.green { color: var(--green); border-color: rgba(34,197,94,0.45); }
-    .badge.amber { color: var(--amber); border-color: rgba(245,158,11,0.45); }
-    .badge.purple { color: var(--purple); border-color: rgba(168,85,247,0.45); }
-    .badge.new { color: var(--pink); border-color: rgba(236,72,153,0.5); font-weight: 700; }
-    .snippet { font-size: 0.79rem; color: var(--muted); }
-    .actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; align-items: center; }
-    .btn {
-      font-size: 0.76rem; padding: 5px 9px; border-radius: 8px; border: 1px solid var(--border);
-      background: transparent; color: var(--text); cursor: pointer; text-decoration: none;
+    .badge.new {
+      background: rgba(16, 185, 129, 0.18);
+      border-color: var(--green);
+      color: #6ee7b7;
+      font-weight: 700;
     }
-    .btn:hover { border-color: var(--accent); }
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; margin-left: auto; }
-    .btn.active { border-color: var(--green); color: var(--green); }
-    .empty { text-align: center; padding: 44px 16px; color: var(--muted); }
-    dialog {
-      margin: auto; background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 12px; padding: 18px; width: min(640px, 92vw);
+    .badge.india {
+      background: rgba(59, 130, 246, 0.18);
+      border-color: var(--accent);
+      color: #93c5fd;
     }
-    dialog::backdrop { background: rgba(0,0,0,0.65); }
-    textarea {
-      width: 100%; min-height: 180px; margin: 10px 0; padding: 10px;
-      background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem;
+    .badge.batch {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: var(--amber);
+      color: #fcd34d;
+    }
+    .snippet {
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      margin: 0;
+    }
+    .card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .apply-btn {
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 16px;
+      color: var(--muted);
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div>
-        <h1>DirectATS Worldwide Internship Finder</h1>
-        <div class="meta" id="stats">Loading verified internships...</div>
+  <header>
+    <div class="container">
+      <div class="top-row">
+        <div>
+          <h1>DirectATS — Worldwide Internships</h1>
+          <div class="meta" id="metaInfo">Loading live listings...</div>
+        </div>
+        <div class="actions">
+          <button id="refreshBtn" class="btn-primary" onclick="refreshJobs()">🔄 Refresh Jobs</button>
+          <a
+            class="btn-link btn-dark"
+            href="https://github.com/parisingh2006/internship-finder/actions/workflows/update.yml"
+            target="_blank"
+            rel="noopener"
+          >
+            ⚡ Run Live Scraper
+          </a>
+        </div>
       </div>
-      <div class="top-actions">
-        <span class="meta" id="updated"></span>
-        <button class="btn" id="resumeBtn" onclick="openResumeModal()">📄 Match My Resume</button>
-        <button class="btn" onclick="setupGistSync()" title="Optional auto-sync via private GitHub Gist">Cloud Sync</button>
-        <button class="btn" onclick="exportState()" title="Backup Saved & Applied list">Export</button>
-        <button class="btn" onclick="document.getElementById('imp').click()" title="Restore on another device">Import</button>
-        <input id="imp" type="file" accept=".json" style="display:none" onchange="importState(event)" />
-      </div>
-    </header>
 
-    <div class="controls">
-      <div class="row">
-        <input id="q" type="search" placeholder="Search any role, word, company, or skill (marketing, finance, Python, design, Google)..." />
-        <select id="category">
-          <option value="all">Field: All Fields</option>
-          <option value="Software & IT">Software &amp; IT</option>
-          <option value="AI / Data">AI / Data</option>
-          <option value="Business / Finance">Business / Finance</option>
-          <option value="Marketing / Content">Marketing / Content</option>
-          <option value="Design / UX">Design / UX</option>
-          <option value="Product">Product</option>
-          <option value="HR / Operations">HR / Operations</option>
-          <option value="Hardware / Core Eng">Hardware / Core Eng</option>
-          <option value="Research / Science">Research / Science</option>
-          <option value="Legal / Policy">Legal / Policy</option>
-          <option value="Other">Other</option>
+      <div class="filters">
+        <input id="searchInput" type="search" placeholder="Search company, role, skill (e.g. Deloitte, Python, AI)..." oninput="render()" />
+        <select id="categoryFilter" onchange="render()">
+          <option value="">All Categories</option>
         </select>
-        <select id="minScore">
-          <option value="0">Match: Any %</option>
-          <option value="80">Match: 80%+ (Strong)</option>
-          <option value="60">Match: 60%+ (Good)</option>
-          <option value="40">Match: 40%+</option>
+        <select id="eligFilter" onchange="render()">
+          <option value="">All Locations</option>
+          <option value="friendly">India / Remote Global</option>
+          <option value="India">India Only</option>
+          <option value="Remote Global">Remote Global</option>
+          <option value="Sponsorship / Relocation">Sponsorship / Relocation</option>
         </select>
-        <select id="year">
-          <option value="all">Year: All Batches</option>
-          <option value="2029">Grad: 2029</option>
-          <option value="2028">Grad: 2028</option>
-          <option value="2027">Grad: 2027</option>
-          <option value="2026">Grad: 2026</option>
-          <option value="open">Grad: Open / Unspecified</option>
+        <select id="batchFilter" onchange="render()">
+          <option value="">All Batches</option>
+          <option value="2029">2029 Eligible / Open</option>
+          <option value="new">New (Last 24h)</option>
         </select>
-        <select id="ats">
-          <option value="all">All Sources</option>
-          <option value="Amazon">Amazon</option>
-          <option value="Microsoft">Microsoft</option>
-          <option value="GlobalSearch">GlobalSearch</option>
-          <option value="Greenhouse">Greenhouse</option>
-          <option value="Lever">Lever</option>
-          <option value="Ashby">Ashby</option>
-          <option value="SmartRecruiters">SmartRecruiters</option>
-          <option value="Workday">Workday</option>
-          <option value="BigTechFeed">BigTechFeed</option>
-        </select>
-        <select id="sort">
-          <option value="new_score">Sort: New + Match</option>
-          <option value="score">Sort: Highest Match</option>
-          <option value="newest">Sort: Newest Posted</option>
-        </select>
-      </div>
-      <div class="chips" id="chips">
-        <button class="chip active" data-f="all">All Worldwide</button>
-        <button class="chip" data-f="new">New Only</button>
-        <button class="chip" data-f="india">India</button>
-        <button class="chip" data-f="remote">Remote Global</button>
-        <button class="chip" data-f="sponsor">Sponsorship</button>
-        <button class="chip" data-f="saved">Saved</button>
-        <button class="chip" data-f="applied">Applied</button>
       </div>
     </div>
+  </header>
 
-    <div id="grid" class="grid"></div>
-    <div id="empty" class="empty" style="display:none;"></div>
-  </div>
-
-  <dialog id="resumeModal">
-    <h3>Match Your Resume (Runs Locally in Your Browser)</h3>
-    <p class="meta">Paste your resume text or upload a .txt / .md file. Every internship card will be re-scored against your skills and keywords.</p>
-    <input type="file" id="resumeFile" accept=".txt,.md" style="margin-top:8px;" onchange="loadResumeFile(event)" />
-    <textarea id="resumeText" placeholder="Paste your resume or skills here..."></textarea>
-    <div class="top-actions" style="justify-content:flex-end;">
-      <button class="btn" onclick="clearResume()">Clear Resume</button>
-      <button class="btn" onclick="document.getElementById('resumeModal').close()">Cancel</button>
-      <button class="btn primary" style="margin-left:0;" onclick="saveResume()">Save &amp; Rank Jobs</button>
+  <main class="container">
+    <div class="stats-bar">
+      <span id="countInfo">0 jobs shown</span>
+      <span id="refreshStatus" class="status-pill"></span>
     </div>
-  </dialog>
+    <div id="jobsGrid" class="grid">
+      <div class="empty">Loading internships...</div>
+    </div>
+  </main>
 
   <script>
-    const STOPWORDS = new Set(["the","and","for","with","that","this","from","are","was","were","have","has","had","not","but","you","your","our","will","can","all","any","who","what","when","where","which","been","being","also","into","more","other","than","then","them","they","their","about","using","used","work","working","team","role","intern","internship","experience","skills","years","year","education","university","college","degree"]);
+    let allJobs = [];
+    let lastKnownCount = null;
+    let lastUpdatedAt = null;
 
-    const state = {
-      jobs: [],
-      filter: "all",
-      resumeText: localStorage.getItem("ats_resume") || "",
-      resumeWords: [],
-      saved: new Set(JSON.parse(localStorage.getItem("ats_saved") || "[]")),
-      applied: new Set(JSON.parse(localStorage.getItem("ats_applied") || "[]")),
-    };
-
-    function extractResumeKeywords(text) {
-      const counts = new Map();
-      (text.toLowerCase().match(/[a-z0-9+#.-]{2,}/g) || []).forEach((w) => {
-        if (STOPWORDS.has(w) || /^\d+$/.test(w)) return;
-        counts.set(w, (counts.get(w) || 0) + 1);
-      });
-      return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 60).map((x) => x[0]);
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function computeResumeMatch(job) {
-      if (!state.resumeWords.length) return { score: job.score || 0, custom: false };
-      const hay = `${job.title} ${job.company} ${job.category || ""} ${job.snippet || ""} ${(job.skills || []).join(" ")}`.toLowerCase();
-      let hits = 0;
-      for (const w of state.resumeWords) {
-        if (hay.includes(w)) hits++;
-      }
-      const pct = Math.min(99, Math.max(10, Math.round((hits / Math.min(12, state.resumeWords.length)) * 100)));
-      return { score: pct, custom: true };
+    function populateCategories(jobs) {
+      const sel = document.getElementById("categoryFilter");
+      const current = sel.value;
+      const cats = [...new Set(jobs.map(j => j.category).filter(Boolean))].sort();
+      sel.innerHTML = `<option value="">All Categories</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      sel.value = current;
     }
-
-    state.resumeWords = extractResumeKeywords(state.resumeText);
-    const updateResumeBtn = () => {
-      const btn = document.getElementById("resumeBtn");
-      btn.textContent = state.resumeWords.length ? `📄 Resume Active (${state.resumeWords.length} keywords)` : "📄 Match My Resume";
-      btn.classList.toggle("active", state.resumeWords.length > 0);
-    };
-
-    window.openResumeModal = () => {
-      document.getElementById("resumeText").value = state.resumeText;
-      document.getElementById("resumeModal").showModal();
-    };
-    window.loadResumeFile = (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => { document.getElementById("resumeText").value = r.result; };
-      r.readAsText(f);
-    };
-    window.saveResume = () => {
-      state.resumeText = document.getElementById("resumeText").value.trim();
-      localStorage.setItem("ats_resume", state.resumeText);
-      state.resumeWords = extractResumeKeywords(state.resumeText);
-      updateResumeBtn();
-      document.getElementById("resumeModal").close();
-      render();
-    };
-    window.clearResume = () => {
-      state.resumeText = ""; state.resumeWords = [];
-      localStorage.removeItem("ats_resume");
-      updateResumeBtn();
-      document.getElementById("resumeModal").close();
-      render();
-    };
-
-    const esc = (s) => String(s ?? "")
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-    const persist = () => {
-      localStorage.setItem("ats_saved", JSON.stringify([...state.saved]));
-      localStorage.setItem("ats_applied", JSON.stringify([...state.applied]));
-      pushToGist();
-    };
-
-    async function pushToGist() {
-      const id = localStorage.getItem("ats_gist_id");
-      const tok = localStorage.getItem("ats_gist_tok");
-      if (!id || !tok) return;
-      try {
-        await fetch(`https://api.github.com/gists/${id}`, {
-          method: "PATCH",
-          headers: { Authorization: `Bearer ${tok}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ files: { "tracker.json": { content: JSON.stringify({ saved: [...state.saved], applied: [...state.applied] }) } } }),
-        });
-      } catch {}
-    }
-
-    async function pullFromGist() {
-      const id = localStorage.getItem("ats_gist_id");
-      const tok = localStorage.getItem("ats_gist_tok");
-      if (!id || !tok) return;
-      try {
-        const res = await fetch(`https://api.github.com/gists/${id}`, { headers: { Authorization: `Bearer ${tok}` } });
-        const data = await res.json();
-        const parsed = JSON.parse(data.files["tracker.json"].content || "{}");
-        (parsed.saved || []).forEach((x) => state.saved.add(x));
-        (parsed.applied || []).forEach((x) => state.applied.add(x));
-        localStorage.setItem("ats_saved", JSON.stringify([...state.saved]));
-        localStorage.setItem("ats_applied", JSON.stringify([...state.applied]));
-        render();
-      } catch {}
-    }
-
-    window.setupGistSync = () => {
-      const id = prompt("Private GitHub Gist ID (leave blank to disable):", localStorage.getItem("ats_gist_id") || "");
-      if (id === null) return;
-      if (!id.trim()) {
-        localStorage.removeItem("ats_gist_id"); localStorage.removeItem("ats_gist_tok");
-        alert("Cloud Sync disabled."); return;
-      }
-      const tok = prompt("GitHub token (gist scope only):", localStorage.getItem("ats_gist_tok") || "");
-      if (!tok) return;
-      localStorage.setItem("ats_gist_id", id.trim());
-      localStorage.setItem("ats_gist_tok", tok.trim());
-      pullFromGist().then(() => pushToGist());
-      alert("Cloud Sync enabled!");
-    };
-
-    window.exportState = () => {
-      const blob = new Blob([JSON.stringify({ saved: [...state.saved], applied: [...state.applied] }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "internship-tracker-backup.json";
-      a.click();
-    };
-
-    window.importState = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(reader.result);
-          (data.saved || []).forEach((id) => state.saved.add(id));
-          (data.applied || []).forEach((id) => state.applied.add(id));
-          persist(); render();
-        } catch { alert("Invalid backup JSON file."); }
-      };
-      reader.readAsText(file);
-    };
 
     function render() {
-      const q = document.getElementById("q").value.trim().toLowerCase();
-      const category = document.getElementById("category").value;
-      const minScore = Number(document.getElementById("minScore").value) || 0;
-      const year = document.getElementById("year").value;
-      const sort = document.getElementById("sort").value;
-      const ats = document.getElementById("ats").value;
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const cat = document.getElementById("categoryFilter").value;
+      const elig = document.getElementById("eligFilter").value;
+      const batch = document.getElementById("batchFilter").value;
 
-      let list = state.jobs.map((j) => {
-        const m = computeResumeMatch(j);
-        return { ...j, _score: m.score, _custom: m.custom };
-      }).filter((j) => {
-        if (ats !== "all" && j.ats !== ats) return false;
-        if (category !== "all" && (j.category || "Other") !== category) return false;
-        if (j._score < minScore) return false;
-        if (year === "open" && (j.grad_years || []).length > 0) return false;
-        if (year !== "all" && year !== "open" && !(j.grad_years || []).includes(year)) return false;
-        if (state.filter === "new" && !j.is_new) return false;
-        if (state.filter === "india" && j.eligibility !== "India") return false;
-        if (state.filter === "remote" && j.eligibility !== "Remote Global") return false;
-        if (state.filter === "sponsor" && j.eligibility !== "Sponsorship / Relocation") return false;
-        if (state.filter === "saved" && !state.saved.has(j.id)) return false;
-        if (state.filter === "applied" && !state.applied.has(j.id)) return false;
+      const filtered = allJobs.filter(j => {
+        if (cat && j.category !== cat) return false;
+        if (elig === "friendly" && !j.india_friendly) return false;
+        if (elig && elig !== "friendly" && j.eligibility !== elig) return false;
+        if (batch === "new" && !j.is_new) return false;
+        if (batch === "2029") {
+          const ok = j.batch_fit === "2029 Eligible" || j.batch_fit === "Open / Check" || (j.grad_years || []).includes("2029");
+          if (!ok) return false;
+        }
         if (q) {
-          const hay = `${j.company} ${j.title} ${j.location} ${j.category || ""} ${j.snippet || ""} ${(j.skills || []).join(" ")}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+          const blob = `${j.company} ${j.title} ${j.location} ${j.ats} ${j.category} ${(j.skills || []).join(" ")} ${j.snippet}`.toLowerCase();
+          if (!blob.includes(q)) return false;
         }
         return true;
       });
 
-      if (sort === "newest") {
-        list.sort((a, b) => (b.posted || "").localeCompare(a.posted || "") || b._score - a._score);
-      } else if (sort === "score") {
-        list.sort((a, b) => b._score - a._score || (b.posted || "").localeCompare(a.posted || ""));
-      } else {
-        list.sort((a, b) => (Number(!!b.is_new) - Number(!!a.is_new)) || b._score - a._score || (b.posted || "").localeCompare(a.posted || ""));
-      }
+      document.getElementById("countInfo").textContent = `Showing ${filtered.length} of ${allJobs.length} open internships`;
 
-      document.getElementById("stats").textContent =
-        `Showing ${list.length} of ${state.jobs.length} internships • Saved: ${state.saved.size} • Applied: ${state.applied.size}`;
-
-      const grid = document.getElementById("grid");
-      const empty = document.getElementById("empty");
-      if (!list.length) {
-        grid.innerHTML = ""; empty.style.display = "block";
-        empty.textContent = "No matching internships for this filter. Try clearing the search word or resetting Field / Match %.";
+      const grid = document.getElementById("jobsGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty">No matching internships found. Try clearing a filter or click <strong>Refresh Jobs</strong>.</div>`;
         return;
       }
-      empty.style.display = "none";
 
-      grid.innerHTML = list.map((j) => {
-        const isSaved = state.saved.has(j.id);
-        const isApplied = state.applied.has(j.id);
-        const eligClass = j.india_friendly ? "green" : (j.eligibility === "Region Restricted" ? "amber" : "");
-        const checkUrl = `https://www.google.com/search?q=${encodeURIComponent(j.company + " " + j.title + " visa sponsorship eligibility")}`;
-        return `
-          <article class="card ${isApplied ? "applied" : ""}">
-            <div class="top">
-              <div class="company">${esc(j.company)} • ${esc(j.ats)}</div>
-              <div class="score ${j._custom ? "resume" : ""}">${j._score}% match</div>
+      grid.innerHTML = filtered.map(j => `
+        <article class="card">
+          <div>
+            <div class="card-head">
+              <div>
+                <div class="company">${escapeHtml(j.company)}</div>
+                <h2 class="title">${escapeHtml(j.title)}</h2>
+              </div>
+              <span class="badge">${escapeHtml(j.ats)}</span>
             </div>
-            <div class="title">${esc(j.title)}</div>
-            <div class="loc">${esc(j.location)} • Posted ${esc(j.posted)} • ${esc(j.comp)}</div>
+            <div class="location">📍 ${escapeHtml(j.location)}</div>
             <div class="badges">
               ${j.is_new ? `<span class="badge new">NEW</span>` : ""}
-              <span class="badge">${esc(j.category || "Other")}</span>
-              <span class="badge ${eligClass}">${esc(j.eligibility)}</span>
-              <span class="badge ${String(j.batch_fit || "").startsWith("2029") ? "purple" : ""}">${esc(j.batch_fit)}</span>
-              ${(j.skills || []).slice(0, 4).map((s) => `<span class="badge">${esc(s)}</span>`).join("")}
+              ${j.india_friendly ? `<span class="badge india">${escapeHtml(j.eligibility)}</span>` : `<span class="badge">${escapeHtml(j.eligibility)}</span>`}
+              <span class="badge">${escapeHtml(j.category)}</span>
+              ${j.batch_fit ? `<span class="badge batch">${escapeHtml(j.batch_fit)}</span>` : ""}
+              ${j.comp && j.comp !== "See posting" ? `<span class="badge">${escapeHtml(j.comp)}</span>` : ""}
             </div>
-            <div class="snippet">${esc(j.snippet)}</div>
-            <div class="actions">
-              <button class="btn ${isSaved ? "active" : ""}" onclick="toggleSave('${esc(j.id)}')">${isSaved ? "★ Saved" : "☆ Save"}</button>
-              <button class="btn ${isApplied ? "active" : ""}" onclick="toggleApplied('${esc(j.id)}')">${isApplied ? "✓ Applied" : "Mark Applied"}</button>
-              <a class="btn" href="${checkUrl}" target="_blank" rel="noopener">Check Visa/Batch</a>
-              <a class="btn primary" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Direct Apply →</a>
-            </div>
-          </article>`;
-      }).join("");
+            <p class="snippet" style="margin-top:10px;">${escapeHtml(j.snippet || "")}</p>
+          </div>
+          <div class="card-foot">
+            <span>Posted: ${escapeHtml(j.posted || "Unknown")}</span>
+            <a class="btn-link btn-primary apply-btn" href="${escapeHtml(j.url)}" target="_blank" rel="noopener noreferrer">Apply ↗</a>
+          </div>
+        </article>
+      `).join("");
     }
 
-    window.toggleSave = (id) => {
-      state.saved.has(id) ? state.saved.delete(id) : state.saved.add(id);
-      persist(); render();
-    };
-    window.toggleApplied = (id) => {
-      state.applied.has(id) ? state.applied.delete(id) : state.applied.add(id);
-      persist(); render();
-    };
+    async function loadJobs(isManual = false) {
+      const btn = document.getElementById("refreshBtn");
+      const status = document.getElementById("refreshStatus");
+      if (isManual) {
+        btn.disabled = true;
+        btn.textContent = "Checking...";
+        status.textContent = "";
+      }
 
-    ["q", "category", "minScore", "year", "sort", "ats"].forEach((id) => {
-      document.getElementById(id).addEventListener(id === "q" ? "input" : "change", render);
-    });
-    document.getElementById("chips").addEventListener("click", (e) => {
-      const btn = e.target.closest(".chip");
-      if (!btn) return;
-      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
-      btn.classList.add("active");
-      state.filter = btn.dataset.f;
-      render();
-    });
+      try {
+        const res = await fetch(`jobs.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
 
-    updateResumeBtn();
-    fetch("jobs.json?v=" + Date.now())
-      .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then((data) => {
-        state.jobs = data.jobs || [];
-        document.getElementById("updated").textContent =
-          `Updated: ${data.updated_at || "recently"} • ${data.boards_checked || "?"} boards (${data.boards_skipped || 0} skipped)`;
+        const newJobs = data.jobs || [];
+        const newCount = data.total ?? newJobs.length;
+        const updated = data.updated_at || "Unknown";
+
+        if (isManual && lastUpdatedAt !== null) {
+          if (updated !== lastUpdatedAt || newCount !== lastKnownCount) {
+            const diff = newCount - lastKnownCount;
+            status.textContent = `✅ Updated! ${diff > 0 ? `+${diff} new jobs` : "List refreshed"} (${updated})`;
+          } else {
+            status.textContent = `Already up to date (${updated})`;
+          }
+        } else if (isManual) {
+          status.textContent = `✅ Loaded ${newCount} jobs (${updated})`;
+        }
+
+        allJobs = newJobs;
+        lastKnownCount = newCount;
+        lastUpdatedAt = updated;
+
+        document.getElementById("metaInfo").textContent =
+          `Updated: ${updated} • ${newCount} open roles • ${data.boards_checked || "—"} sources checked`;
+
+        populateCategories(allJobs);
         render();
-        pullFromGist();
-      })
-      .catch((err) => {
-        document.getElementById("stats").textContent = "Could not load jobs.json (" + err.message + ").";
-      });
+      } catch (err) {
+        document.getElementById("metaInfo").textContent = "Could not load jobs.json yet.";
+        status.textContent = "⚠️ Refresh failed—try again in a moment.";
+        if (!allJobs.length) {
+          document.getElementById("jobsGrid").innerHTML =
+            `<div class="empty">Unable to load <code>jobs.json</code>. Run the workflow in GitHub Actions first.</div>`;
+        }
+      } finally {
+        if (isManual) {
+          btn.disabled = false;
+          btn.textContent = "🔄 Refresh Jobs";
+        }
+      }
+    }
+
+    function refreshJobs() {
+      loadJobs(true);
+    }
+
+    loadJobs(false);
   </script>
 </body>
 </html>
