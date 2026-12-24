@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24 12:24 IST",
+  "updated": "2026-12-24 07:09 IST",
   "count": 135,
   "jobs": [
     {
@@ -72,60 +72,6 @@
       "india_friendly": true,
       "matched_skills": [
         "AI",
-        "Software",
-        "Data"
-      ]
-    },
-    {
-      "source": "Lever",
-      "company": "Palantir",
-      "title": "Software Engineer, Internship - Connectivity Platform and Product",
-      "location": "New York, NY",
-      "compensation": "Check posting",
-      "apply_url": "https://jobs.lever.co/palantir/130ee501-bd22-4d44-b651-39581ef97743",
-      "updated_at": "2026-12-24",
-      "score": 68,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Backend",
-        "Software",
-        "Data"
-      ]
-    },
-    {
-      "source": "Lever",
-      "company": "Palantir",
-      "title": "Software Engineer, Internship - Connectivity Platform and Product",
-      "location": "Denver, CO",
-      "compensation": "Check posting",
-      "apply_url": "https://jobs.lever.co/palantir/eb496d6a-a960-43d3-a09b-e3843052f54e",
-      "updated_at": "2026-12-24",
-      "score": 68,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Backend",
-        "Software",
-        "Data"
-      ]
-    },
-    {
-      "source": "Lever",
-      "company": "Palantir",
-      "title": "Software Engineer, Internship - Infrastructure",
-      "location": "London, United Kingdom",
-      "compensation": "Check posting",
-      "apply_url": "https://jobs.lever.co/palantir/fd3603a9-7016-45c6-9c8d-04c9279ab85e",
-      "updated_at": "2026-12-24",
-      "score": 68,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Backend",
         "Software",
         "Data"
       ]
@@ -210,6 +156,60 @@
       "compensation": "Check posting",
       "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8847738002",
       "updated_at": "2026-12-04",
+      "score": 68,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Backend",
+        "Software",
+        "Data"
+      ]
+    },
+    {
+      "source": "Lever",
+      "company": "Palantir",
+      "title": "Software Engineer, Internship - Connectivity Platform and Product",
+      "location": "New York, NY",
+      "compensation": "Check posting",
+      "apply_url": "https://jobs.lever.co/palantir/130ee501-bd22-4d44-b651-39581ef97743",
+      "updated_at": "2026-12-24",
+      "score": 68,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Backend",
+        "Software",
+        "Data"
+      ]
+    },
+    {
+      "source": "Lever",
+      "company": "Palantir",
+      "title": "Software Engineer, Internship - Connectivity Platform and Product",
+      "location": "Denver, CO",
+      "compensation": "Check posting",
+      "apply_url": "https://jobs.lever.co/palantir/eb496d6a-a960-43d3-a09b-e3843052f54e",
+      "updated_at": "2026-12-24",
+      "score": 68,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Backend",
+        "Software",
+        "Data"
+      ]
+    },
+    {
+      "source": "Lever",
+      "company": "Palantir",
+      "title": "Software Engineer, Internship - Infrastructure",
+      "location": "London, United Kingdom",
+      "compensation": "Check posting",
+      "apply_url": "https://jobs.lever.co/palantir/fd3603a9-7016-45c6-9c8d-04c9279ab85e",
+      "updated_at": "2026-12-24",
       "score": 68,
       "remote": false,
       "india_friendly": false,
@@ -896,22 +896,6 @@
       ]
     },
     {
-      "source": "Ashby",
-      "company": "Notion",
-      "title": "Software Engineering Intern, iOS (Summer 2027)",
-      "location": "New York, New York",
-      "compensation": "Check posting",
-      "apply_url": "https://jobs.ashbyhq.com/notion/27090d0f-07d3-419b-adaa-837b5e22f947/application",
-      "updated_at": "2026-11-06",
-      "score": 44,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Software"
-      ]
-    },
-    {
       "source": "Greenhouse",
       "company": "Cloudflare",
       "title": "Intern Program Manager (12 month contract)",
@@ -1040,6 +1024,38 @@
       ]
     },
     {
+      "source": "Ashby",
+      "company": "Notion",
+      "title": "Software Engineering Intern, iOS (Summer 2027)",
+      "location": "New York, New York",
+      "compensation": "Check posting",
+      "apply_url": "https://jobs.ashbyhq.com/notion/27090d0f-07d3-419b-adaa-837b5e22f947/application",
+      "updated_at": "2026-11-06",
+      "score": 44,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Software"
+      ]
+    },
+    {
+      "source": "Greenhouse",
+      "company": "Mongodb",
+      "title": "2027 - AI and People Transformation Intern, NYC",
+      "location": "New York City",
+      "compensation": "Check posting",
+      "apply_url": "https://www.mongodb.com/careers/job/?gh_jid=8462940",
+      "updated_at": "2026-12-22",
+      "score": 42,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Data"
+      ]
+    },
+    {
       "source": "Greenhouse",
       "company": "Robinhood",
       "title": "Internal Audit Intern (Summer 2027)",
@@ -1047,6 +1063,70 @@
       "compensation": "Check posting",
       "apply_url": "https://boards.greenhouse.io/robinhood/jobs/8412547?t=gh_src=&gh_jid=8412547",
       "updated_at": "2026-12-01",
+      "score": 42,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Data"
+      ]
+    },
+    {
+      "source": "Greenhouse",
+      "company": "Databricks",
+      "title": "Data Science Intern (2027 Start)",
+      "location": "Mountain View, California; San Francisco, California",
+      "compensation": "Check posting",
+      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=6866538002",
+      "updated_at": "2026-12-04",
+      "score": 42,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Data"
+      ]
+    },
+    {
+      "source": "Greenhouse",
+      "company": "Databricks",
+      "title": "Product Management Intern (2027) - Amsterdam",
+      "location": "Amsterdam, Netherlands",
+      "compensation": "Check posting",
+      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8133715002",
+      "updated_at": "2026-12-04",
+      "score": 42,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Data"
+      ]
+    },
+    {
+      "source": "Greenhouse",
+      "company": "Databricks",
+      "title": "Product Management Intern (2027) - Belgrade",
+      "location": "Belgrade, Serbia",
+      "compensation": "Check posting",
+      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8863328002",
+      "updated_at": "2026-12-04",
+      "score": 42,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI",
+        "Data"
+      ]
+    },
+    {
+      "source": "Greenhouse",
+      "company": "Databricks",
+      "title": "Product Management Intern (2027) - Berlin",
+      "location": "Berlin, Germany",
+      "compensation": "Check posting",
+      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8145776002",
+      "updated_at": "2026-12-04",
       "score": 42,
       "remote": false,
       "india_friendly": false,
@@ -1489,86 +1569,6 @@
     },
     {
       "source": "Greenhouse",
-      "company": "Mongodb",
-      "title": "2027 - AI and People Transformation Intern, NYC",
-      "location": "New York City",
-      "compensation": "Check posting",
-      "apply_url": "https://www.mongodb.com/careers/job/?gh_jid=8462940",
-      "updated_at": "2026-12-22",
-      "score": 42,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Data"
-      ]
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Databricks",
-      "title": "Data Science Intern (2027 Start)",
-      "location": "Mountain View, California; San Francisco, California",
-      "compensation": "Check posting",
-      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=6866538002",
-      "updated_at": "2026-12-04",
-      "score": 42,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Data"
-      ]
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Databricks",
-      "title": "Product Management Intern (2027) - Amsterdam",
-      "location": "Amsterdam, Netherlands",
-      "compensation": "Check posting",
-      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8133715002",
-      "updated_at": "2026-12-04",
-      "score": 42,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Data"
-      ]
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Databricks",
-      "title": "Product Management Intern (2027) - Belgrade",
-      "location": "Belgrade, Serbia",
-      "compensation": "Check posting",
-      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8863328002",
-      "updated_at": "2026-12-04",
-      "score": 42,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Data"
-      ]
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Databricks",
-      "title": "Product Management Intern (2027) - Berlin",
-      "location": "Berlin, Germany",
-      "compensation": "Check posting",
-      "apply_url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8145776002",
-      "updated_at": "2026-12-04",
-      "score": 42,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI",
-        "Data"
-      ]
-    },
-    {
-      "source": "Greenhouse",
       "company": "Dropbox",
       "title": "Global Collections Analyst Intern (Summer 2027)",
       "location": "Remote - Ireland",
@@ -1579,36 +1579,6 @@
       "remote": true,
       "india_friendly": true,
       "matched_skills": []
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Robinhood",
-      "title": "Enterprise Security Intern (Summer 2027)",
-      "location": "Menlo Park, CA",
-      "compensation": "Check posting",
-      "apply_url": "https://boards.greenhouse.io/robinhood/jobs/8383312?t=gh_src=&gh_jid=8383312",
-      "updated_at": "2026-12-01",
-      "score": 32,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "AI"
-      ]
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Robinhood",
-      "title": "Software Engineering Intern, iOS (Summer 2027)",
-      "location": "Menlo Park, CA",
-      "compensation": "Check posting",
-      "apply_url": "https://boards.greenhouse.io/robinhood/jobs/8417735?t=gh_src=&gh_jid=8417735",
-      "updated_at": "2026-12-01",
-      "score": 32,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "Software"
-      ]
     },
     {
       "source": "Greenhouse",
@@ -1716,6 +1686,36 @@
       ]
     },
     {
+      "source": "Greenhouse",
+      "company": "Robinhood",
+      "title": "Enterprise Security Intern (Summer 2027)",
+      "location": "Menlo Park, CA",
+      "compensation": "Check posting",
+      "apply_url": "https://boards.greenhouse.io/robinhood/jobs/8383312?t=gh_src=&gh_jid=8383312",
+      "updated_at": "2026-12-01",
+      "score": 32,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "AI"
+      ]
+    },
+    {
+      "source": "Greenhouse",
+      "company": "Robinhood",
+      "title": "Software Engineering Intern, iOS (Summer 2027)",
+      "location": "Menlo Park, CA",
+      "compensation": "Check posting",
+      "apply_url": "https://boards.greenhouse.io/robinhood/jobs/8417735?t=gh_src=&gh_jid=8417735",
+      "updated_at": "2026-12-01",
+      "score": 32,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "Software"
+      ]
+    },
+    {
       "source": "Lever",
       "company": "Zoox",
       "title": "AI Engineering Intern, Operational Safety [Summer 2027]",
@@ -1776,6 +1776,21 @@
       ]
     },
     {
+      "source": "Greenhouse",
+      "company": "Mongodb",
+      "title": "2027 - Tax Intern, New York City",
+      "location": "New York City",
+      "compensation": "Check posting",
+      "apply_url": "https://www.mongodb.com/careers/job/?gh_jid=8462947",
+      "updated_at": "2026-12-22",
+      "score": 30,
+      "remote": false,
+      "india_friendly": false,
+      "matched_skills": [
+        "Data"
+      ]
+    },
+    {
       "source": "Lever",
       "company": "Zoox",
       "title": "Contract Student Worker - Data Scientist (20 hrs wk)",
@@ -1828,21 +1843,6 @@
       "compensation": "Check posting",
       "apply_url": "https://jobs.lever.co/zoox/614f35d6-a415-4f44-be38-cb38877df1db",
       "updated_at": "2026-12-24",
-      "score": 30,
-      "remote": false,
-      "india_friendly": false,
-      "matched_skills": [
-        "Data"
-      ]
-    },
-    {
-      "source": "Greenhouse",
-      "company": "Mongodb",
-      "title": "2027 - Tax Intern, New York City",
-      "location": "New York City",
-      "compensation": "Check posting",
-      "apply_url": "https://www.mongodb.com/careers/job/?gh_jid=8462947",
-      "updated_at": "2026-12-22",
       "score": 30,
       "remote": false,
       "india_friendly": false,
