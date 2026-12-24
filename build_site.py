@@ -9,11 +9,10 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 IST = timezone(timedelta(hours=5, minutes=30))
-HEADERS = {"User-Agent": "DirectATS-Internship-Finder/10.0 (github.com/parisingh2006)"}
-TIMEOUT = 12
+HEADERS = {"User-Agent": "DirectATS-Internship-Finder/11.0 (github.com/parisingh2006)"}
+TIMEOUT = 15
 MAX_AGE_DAYS = 120
 
-# Verified public community JSON feeds (covers FAANG+, Big Tech, finance & global roles)
 COMMUNITY_FEEDS = [
     (
         "Simplify2027",
@@ -130,13 +129,14 @@ def detect_category(title: str, full_text: str) -> str:
     return "Software Eng"
 
 
-def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "GET", json_body=None):
+def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "GET", json_body=None, extra_headers=None):
+    hdrs = {**HEADERS, **(extra_headers or {})}
     for attempt in range(retries + 1):
         try:
             if method == "POST":
-                resp = requests.post(url, headers=HEADERS, json=json_body, timeout=TIMEOUT)
+                resp = requests.post(url, headers=hdrs, json=json_body, timeout=TIMEOUT)
             else:
-                resp = requests.get(url, headers=HEADERS, timeout=TIMEOUT)
+                resp = requests.get(url, headers=hdrs, timeout=TIMEOUT)
             if resp.status_code == 200:
                 return resp.json(), None
             if resp.status_code in (429, 500, 502, 503, 504) and attempt < retries:
@@ -266,6 +266,158 @@ def score_and_tag(company: str, title: str, location: str, full_text: str):
         "batch_fit": batch_fit,
         "comp": comp,
     }
+
+
+def fetch_amazon():
+    """Direct public JSON endpoint for Amazon Jobs (no outside list needed)."""
+    jobs = []
+    for offset in (0, 50):
+        url = (
+            "https://www.amazon.jobs/en/search.json"
+            f"?offset={offset}&result_limit=50&sort=recent&category_type=studentprograms"
+            "&base_query=intern"
+        )
+        data, err = fetch_json(url)
+        if err or not isinstance(data, dict):
+            return jobs, (f"AMAZON ({err})" if not jobs else None)
+        items = data.get("jobs") or []
+        if not items:
+            break
+        for item in items:
+            title = item.get("title", "")
+            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+                continue
+            loc = item.get("normalized_location") or item.get("location") or "Unspecified"
+            posted_raw = item.get("posted_date", "")
+            posted = "Unknown"
+            if posted_raw:
+                try:
+                    posted = datetime.strptime(posted_raw.strip(), "%B %d, %Y").strftime("%Y-%m-%d")
+                except ValueError:
+                    pass
+            if not is_recent(posted):
+                continue
+            desc = strip_html((item.get("description_short") or "") + " " + (item.get("basic_qualifications") or ""))
+            meta = score_and_tag("Amazon", title, loc, desc)
+            job_path = item.get("job_path", "")
+            job_url = f"https://www.amazon.jobs{job_path}" if job_path.startswith("/") else job_path
+            jobs.append({
+                "id": f"amz-{item.get('id_icims') or item.get('id')}",
+                "company": "Amazon",
+                "title": title,
+                "location": loc,
+                "ats": "Amazon",
+                "url": job_url,
+                "posted": posted,
+                "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
+                "_full": desc[:2500],
+                **meta,
+            })
+        if len(items) < 50:
+            break
+    return jobs, None
+
+
+def fetch_microsoft():
+    """Direct public JSON endpoint for Microsoft Careers (no outside list needed)."""
+    jobs = []
+    for page in (1, 2):
+        url = (
+            "https://gcsservices.careers.microsoft.com/search/api/v1/search"
+            f"?q=intern&pg={page}&pgSz=20&o=Recent&flt=true"
+        )
+        data, err = fetch_json(url)
+        if err or not isinstance(data, dict):
+            return jobs, (f"MICROSOFT ({err})" if not jobs else None)
+        op_result = data.get("operationResult") or {}
+        items = (op_result.get("result") or {}).get("jobs") or []
+        if not items:
+            break
+        for item in items:
+            title = item.get("title", "")
+            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+                continue
+            props = item.get("properties") or {}
+            locs = props.get("locations") or []
+            loc = ", ".join(locs[:2]) if isinstance(locs, list) and locs else (props.get("primaryLocation") or "Unspecified")
+            posted = (item.get("postingDate") or "")[:10] or "Unknown"
+            if not is_recent(posted):
+                continue
+            desc = strip_html(props.get("description") or "")
+            job_id = item.get("jobId")
+            meta = score_and_tag("Microsoft", title, loc, desc or title)
+            jobs.append({
+                "id": f"msft-{job_id}",
+                "company": "Microsoft",
+                "title": title,
+                "location": loc,
+                "ats": "Microsoft",
+                "url": f"https://jobs.careers.microsoft.com/global/en/job/{job_id}",
+                "posted": posted,
+                "snippet": (desc[:220] + ("..." if len(desc) > 220 else "")) if desc else f"Direct Microsoft Careers posting ({loc}).",
+                "_full": desc[:2500],
+                **meta,
+            })
+        if len(items) < 20:
+            break
+    return jobs, None
+
+
+def fetch_jsearch():
+    """Wide-net Google for Jobs aggregator via RapidAPI (requires RAPIDAPI_KEY secret)."""
+    api_key = os.getenv("RAPIDAPI_KEY")
+    if not api_key:
+        return [], None
+    jobs = []
+    queries = [
+        "software engineer intern 2027",
+        "AI ML data science intern remote OR india",
+    ]
+    headers = {
+        "X-RapidAPI-Key": api_key,
+        "X-RapidAPI-Host": "jsearch.p.rapidapi.com",
+    }
+    for q in queries:
+        url = "https://jsearch.p.rapidapi.com/search"
+        resp_data, err = fetch_json(
+            f"{url}?query={requests.utils.quote(q)}&page=1&num_pages=1&date_posted=week",
+            retries=1,
+            extra_headers=headers,
+        )
+        if err or not isinstance(resp_data, dict):
+            continue
+        for item in resp_data.get("data") or []:
+            title = item.get("job_title", "")
+            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+                continue
+            company = item.get("employer_name", "Unknown")
+            city = item.get("job_city") or ""
+            country = item.get("job_country") or ""
+            is_rem = bool(item.get("job_is_remote"))
+            loc_parts = [p for p in [city, country] if p]
+            loc = ", ".join(loc_parts) or "Unspecified"
+            if is_rem and "remote" not in loc.lower():
+                loc = f"{loc} (Remote)"
+            posted_ts = item.get("job_posted_at_timestamp")
+            posted = datetime.fromtimestamp(posted_ts, tz=IST).strftime("%Y-%m-%d") if isinstance(posted_ts, (int, float)) else "Unknown"
+            if not is_recent(posted):
+                continue
+            desc = strip_html(item.get("job_description") or "")
+            apply_url = item.get("job_apply_link") or item.get("job_google_link") or ""
+            meta = score_and_tag(company, title, loc, desc or title)
+            jobs.append({
+                "id": f"js-{item.get('job_id', '')[:20]}",
+                "company": company,
+                "title": title,
+                "location": loc,
+                "ats": "GlobalSearch",
+                "url": apply_url,
+                "posted": posted,
+                "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
+                "_full": desc[:2500],
+                **meta,
+            })
+    return jobs, None
 
 
 def fetch_greenhouse(slug: str):
@@ -561,6 +713,9 @@ def main():
 
     tasks, all_jobs, errors = [], [], []
     with ThreadPoolExecutor(max_workers=12) as pool:
+        tasks.append(pool.submit(fetch_amazon))
+        tasks.append(pool.submit(fetch_microsoft))
+        tasks.append(pool.submit(fetch_jsearch))
         for ats, entries in COMPANIES.items():
             fn = {
                 "greenhouse": fetch_greenhouse,
