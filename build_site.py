@@ -9,9 +9,9 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 IST = timezone(timedelta(hours=5, minutes=30))
-HEADERS = {"User-Agent": "DirectATS-Internship-Finder/11.0 (github.com/parisingh2006)"}
+HEADERS = {"User-Agent": "DirectATS-Internship-Finder/13.0 (github.com/parisingh2006)"}
 TIMEOUT = 15
-MAX_AGE_DAYS = 120
+MAX_AGE_DAYS = 60
 
 COMMUNITY_FEEDS = [
     (
@@ -23,14 +23,6 @@ COMMUNITY_FEEDS = [
         "https://raw.githubusercontent.com/Sarthzk/internship-tracker/main/data/listings.json",
     ),
 ]
-
-KNOWN_FRIENDLY = {
-    "google", "microsoft", "amazon", "apple", "atlassian", "rubrik", "stripe",
-    "databricks", "mongodb", "figma", "razorpay", "phonepe", "cred", "meesho",
-    "groww", "inmobi", "zomato", "swiggy", "freshworks", "chargebee", "druva",
-    "tekion", "icertis", "mindtickle", "clevertap", "moengage", "harness",
-    "postman", "browserstack", "sarvam", "krutrim", "devrev", "composio",
-}
 
 COMPANIES = {
     "greenhouse": [
@@ -78,15 +70,15 @@ COMPANIES = {
 }
 
 INTERN_RE = re.compile(
-    r"\b(intern|internship|co-op|coop|student\s+researcher|apprentice|graduate\s+trainee|working\s+student|summer\s+analyst|campus\s+hire)\b",
+    r"\b(intern|internship|co-op|coop|student\s+researcher|apprentice|graduate\s+trainee|working\s+student|summer\s+analyst|campus\s+hire|fellowship)\b",
     re.I,
 )
-EXCLUDE_RE = re.compile(
-    r"\b(phd|ph\.d|doctorate|ms/phd|mba\b|master'?s\s+only|high\s+school|marketing|sales|recruiter|recruiting|talent\s+acquisition|hr\b|human\s+resources|people\s+(partner|ops|operations|relations|experience)|legal|counsel|tax\b|accounting|accountant|audit\b|treasury|payroll|communications|public\s+relations|social\s+media|graphic\s+design|motion\s+design|video\s+production|animator|fashion|merchandising|copywriter|content\s+writer|event|facilities|office\s+manager|supply\s+chain|logistics|clinical|nursing|pharmacy|account\s+manager|business\s+development|paid\s+social|catalog\s+content|category\s+management|athlete|general\s+ledger|administrative\s+assistant|demand\s+planning|service\s+workshop|policy\s+intern|government\s+affairs|external\s+affairs|investor\s+relations|strategic\s+sourcing|procurement|workplace\s+intern)\b",
+CLOSED_TEXT_RE = re.compile(
+    r"(no\s+longer\s+accepting\s+applications|this\s+job\s+has\s+closed|this\s+posting\s+is\s+no\s+longer\s+available|position\s+has\s+been\s+filled|job\s+not\s+found|role\s+is\s+closed|application\s+window\s+has\s+closed|expired\s+job)",
     re.I,
 )
 GRAD_CONTEXT_RE = re.compile(
-    r"(?:graduat\w*|class\s+of|batch\s+of|expected\s+(?:graduation|completion)|degree\s+in|pursuing.*?(?:in|of)|completing\s+(?:your|their)\s+(?:degree|studies|b\.?tech|b\.?s\.?))\D{0,40}\b(2026|2027|2028|2029|2030)\b",
+    r"(?:graduat\w*|class\s+of|batch\s+of|expected\s+(?:graduation|completion)|degree\s+in|pursuing.*?(?:in|of)|completing\s+(?:your|their)\s+(?:degree|studies|b\.?tech|b\.?s\.?|m\.?s\.?|mba))\D{0,40}\b(2026|2027|2028|2029|2030)\b",
     re.I,
 )
 BEFORE_YEAR_RE = re.compile(
@@ -101,6 +93,7 @@ COUNTRY_LOCK_RE = re.compile(
     r"\b(united\s+states\s*[-–]?\s*remote|remote\s*[-–,]?\s*(us|usa|u\.s\.|united\s+states|uk|united\s+kingdom|ireland|canada|eu|europe|emea|germany|france|spain|poland|brazil|belgrade|serbia|mexico)|us\s+only|usa\s+only|must\s+be\s+located\s+in\s+the\s+(us|u\.s\.|united\s+states|uk|eu|canada)|u\.?s\.?\s+citizen|security\s+clearance|itar|export\s+control|no\s+sponsorship|cannot\s+sponsor|unable\s+to\s+sponsor|without\s+(visa\s+)?sponsorship|authorized\s+to\s+work\s+in\s+the\s+(u\.?s\.?|united\s+states|uk|eu|canada))\b",
     re.I,
 )
+
 SKILLS = [
     ("python", 3), ("c++", 3), ("java", 2), ("c", 1), ("javascript", 2),
     ("typescript", 2), ("html", 1), ("css", 1), ("git", 1), ("sql", 2),
@@ -109,24 +102,33 @@ SKILLS = [
     ("sde", 3), ("data science", 2), ("data analyst", 2), ("data engineer", 2),
     ("research", 2), ("api", 2), ("cloud", 2), ("aws", 1), ("linux", 1),
     ("dsa", 2), ("algorithms", 2), ("react", 1), ("node.js", 1), ("fastapi", 2),
+    ("excel", 2), ("figma", 2), ("marketing", 2), ("finance", 2), ("sales", 2),
 ]
 
 
 def detect_category(title: str, full_text: str) -> str:
     t = title.lower()
-    if any(k in t for k in ("ai", "ml", "machine learning", "llm", "deep learning", "nlp", "computer vision", "generative")):
-        return "AI / ML"
-    if any(k in t for k in ("research", "scientist", "student researcher")):
-        return "Research"
-    if any(k in t for k in ("data", "analytics", "analyst", "bi ", "business intelligence")):
-        return "Data / Analytics"
-    if any(k in t for k in ("backend", "back-end", "back end", "api", "platform", "infrastructure", "systems", "cloud", "devops", "sre")):
-        return "Backend / Systems"
-    if any(k in t for k in ("hardware", "embedded", "firmware", "silicon", "asic", "fpga", "robotics")):
-        return "Hardware"
-    if any(k in t for k in ("product", "pm ")):
+    if any(k in t for k in ("ai", "ml", "machine learning", "llm", "deep learning", "nlp", "computer vision", "data", "analytics", "analyst", "bi ")):
+        return "AI / Data"
+    if any(k in t for k in ("software", "swe", "sde", "developer", "backend", "frontend", "full stack", "fullstack", "devops", "sre", "cloud", "cyber", "security", "qa", "test", "it ")):
+        return "Software & IT"
+    if any(k in t for k in ("research", "scientist", "physics", "biology", "chemistry", "biotech", "clinical")):
+        return "Research / Science"
+    if any(k in t for k in ("hardware", "embedded", "firmware", "silicon", "asic", "fpga", "robotics", "mechanical", "electrical", "civil")):
+        return "Hardware / Core Eng"
+    if any(k in t for k in ("product", "pm ", "program manager", "project manager")):
         return "Product"
-    return "Software Eng"
+    if any(k in t for k in ("design", "ux", "ui", "graphic", "motion", "creative", "video", "animator")):
+        return "Design / UX"
+    if any(k in t for k in ("marketing", "social media", "content", "copywrit", "brand", "growth", "seo", "communications", "pr ")):
+        return "Marketing / Content"
+    if any(k in t for k in ("finance", "accounting", "audit", "tax", "investment", "banking", "treasury", "business", "strategy", "sales", "consulting", "supply chain")):
+        return "Business / Finance"
+    if any(k in t for k in ("hr", "human resources", "recruiter", "recruiting", "talent", "people", "operations", "ops", "admin")):
+        return "HR / Operations"
+    if any(k in t for k in ("legal", "counsel", "policy", "compliance", "government", "public policy")):
+        return "Legal / Policy"
+    return "Other"
 
 
 def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "GET", json_body=None, extra_headers=None):
@@ -149,6 +151,21 @@ def fetch_json(url: str, retries: int = 2, backoff: float = 1.5, method: str = "
                 continue
             return None, "timeout"
     return None, "failed"
+
+
+def is_job_url_live(url: str) -> bool:
+    """Returns False only when the posting is definitely closed (404/410 or explicit closed text)."""
+    try:
+        resp = requests.get(url, headers=HEADERS, timeout=8, allow_redirects=True)
+        if resp.status_code in (404, 410):
+            return False
+        if resp.status_code == 200:
+            snippet = resp.text[:12000]
+            if CLOSED_TEXT_RE.search(snippet):
+                return False
+        return True
+    except requests.RequestException:
+        return True
 
 
 def strip_html(raw: str) -> str:
@@ -240,9 +257,8 @@ def score_and_tag(company: str, title: str, location: str, full_text: str):
         eligibility, india_friendly = "International", False
 
     grad_years, excluded_years = extract_grad_years(combined)
-    comp_key = re.sub(r"\W+", "", company.lower())
     if not grad_years:
-        batch_fit = "Check (Likely Open)" if comp_key in KNOWN_FRIENDLY else "Open / Check"
+        batch_fit = "Open / Check"
     elif "2029" in grad_years and "2029" not in excluded_years:
         batch_fit = "2029 Eligible"
     elif "2028" in grad_years:
@@ -269,7 +285,6 @@ def score_and_tag(company: str, title: str, location: str, full_text: str):
 
 
 def fetch_amazon():
-    """Direct public JSON endpoint for Amazon Jobs (no outside list needed)."""
     jobs = []
     for offset in (0, 50):
         url = (
@@ -285,7 +300,7 @@ def fetch_amazon():
             break
         for item in items:
             title = item.get("title", "")
-            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            if not INTERN_RE.search(title):
                 continue
             loc = item.get("normalized_location") or item.get("location") or "Unspecified"
             posted_raw = item.get("posted_date", "")
@@ -309,8 +324,7 @@ def fetch_amazon():
                 "ats": "Amazon",
                 "url": job_url,
                 "posted": posted,
-                "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
-                "_full": desc[:2500],
+                "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
                 **meta,
             })
         if len(items) < 50:
@@ -319,7 +333,6 @@ def fetch_amazon():
 
 
 def fetch_microsoft():
-    """Direct public JSON endpoint for Microsoft Careers (no outside list needed)."""
     jobs = []
     for page in (1, 2):
         url = (
@@ -335,7 +348,7 @@ def fetch_microsoft():
             break
         for item in items:
             title = item.get("title", "")
-            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            if not INTERN_RE.search(title):
                 continue
             props = item.get("properties") or {}
             locs = props.get("locations") or []
@@ -354,8 +367,7 @@ def fetch_microsoft():
                 "ats": "Microsoft",
                 "url": f"https://jobs.careers.microsoft.com/global/en/job/{job_id}",
                 "posted": posted,
-                "snippet": (desc[:220] + ("..." if len(desc) > 220 else "")) if desc else f"Direct Microsoft Careers posting ({loc}).",
-                "_full": desc[:2500],
+                "snippet": (desc[:260] + ("..." if len(desc) > 260 else "")) if desc else f"Direct Microsoft Careers posting ({loc}).",
                 **meta,
             })
         if len(items) < 20:
@@ -364,14 +376,13 @@ def fetch_microsoft():
 
 
 def fetch_jsearch():
-    """Wide-net Google for Jobs aggregator via RapidAPI (requires RAPIDAPI_KEY secret)."""
     api_key = os.getenv("RAPIDAPI_KEY")
     if not api_key:
         return [], None
     jobs = []
     queries = [
-        "software engineer intern 2027",
-        "AI ML data science intern remote OR india",
+        "intern 2027",
+        "internship remote OR india",
     ]
     headers = {
         "X-RapidAPI-Key": api_key,
@@ -388,7 +399,7 @@ def fetch_jsearch():
             continue
         for item in resp_data.get("data") or []:
             title = item.get("job_title", "")
-            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+            if not INTERN_RE.search(title):
                 continue
             company = item.get("employer_name", "Unknown")
             city = item.get("job_city") or ""
@@ -413,8 +424,7 @@ def fetch_jsearch():
                 "ats": "GlobalSearch",
                 "url": apply_url,
                 "posted": posted,
-                "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
-                "_full": desc[:2500],
+                "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
                 **meta,
             })
     return jobs, None
@@ -429,7 +439,7 @@ def fetch_greenhouse(slug: str):
     for item in data.get("jobs", []):
         title = item.get("title", "")
         posted = (item.get("updated_at") or "")[:10] or "Unknown"
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
+        if not INTERN_RE.search(title) or not is_recent(posted):
             continue
         loc = (item.get("location") or {}).get("name", "Unspecified")
         desc = strip_html(item.get("content", ""))
@@ -442,8 +452,7 @@ def fetch_greenhouse(slug: str):
             "ats": "Greenhouse",
             "url": item.get("absolute_url", ""),
             "posted": posted,
-            "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
-            "_full": desc[:2500],
+            "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
             **meta,
         })
     return jobs, None
@@ -461,7 +470,7 @@ def fetch_lever(slug: str):
         title = item.get("text", "")
         created_ms = item.get("createdAt")
         posted = datetime.fromtimestamp(created_ms / 1000, tz=IST).strftime("%Y-%m-%d") if isinstance(created_ms, (int, float)) else "Unknown"
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
+        if not INTERN_RE.search(title) or not is_recent(posted):
             continue
         cats = item.get("categories") or {}
         loc = cats.get("location") or item.get("workplaceType") or "Unspecified"
@@ -479,8 +488,7 @@ def fetch_lever(slug: str):
             "ats": "Lever",
             "url": item.get("hostedUrl", ""),
             "posted": posted,
-            "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
-            "_full": desc[:2500],
+            "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
             **meta,
         })
     return jobs, None
@@ -497,7 +505,7 @@ def fetch_ashby(slug: str):
             continue
         title = item.get("title", "")
         posted = (item.get("publishedAt") or "")[:10] or "Unknown"
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
+        if not INTERN_RE.search(title) or not is_recent(posted):
             continue
         loc = item.get("location") or "Unspecified"
         if item.get("isRemote") and "remote" not in loc.lower():
@@ -515,8 +523,7 @@ def fetch_ashby(slug: str):
             "ats": "Ashby",
             "url": item.get("jobUrl", ""),
             "posted": posted,
-            "snippet": desc[:220] + ("..." if len(desc) > 220 else ""),
-            "_full": desc[:2500],
+            "snippet": desc[:260] + ("..." if len(desc) > 260 else ""),
             **meta,
         })
     return jobs, None
@@ -535,7 +542,7 @@ def fetch_smartrecruiters(slug: str):
         for item in content:
             title = item.get("name", "")
             posted = (item.get("releasedDate") or "")[:10] or "Unknown"
-            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
+            if not INTERN_RE.search(title) or not is_recent(posted):
                 continue
             loc_obj = item.get("location") or {}
             loc = ", ".join(filter(None, [loc_obj.get("city"), loc_obj.get("country")])) or "Unspecified"
@@ -557,8 +564,7 @@ def fetch_smartrecruiters(slug: str):
                 "ats": "SmartRecruiters",
                 "url": f"https://jobs.smartrecruiters.com/{slug}/{job_id}",
                 "posted": posted,
-                "snippet": (desc[:220] + ("..." if len(desc) > 220 else "")) if desc else f"Direct SmartRecruiters posting at {slug} ({loc}).",
-                "_full": desc[:2500],
+                "snippet": (desc[:260] + ("..." if len(desc) > 260 else "")) if desc else f"Direct SmartRecruiters posting at {slug} ({loc}).",
                 **meta,
             })
         if len(content) < limit:
@@ -586,7 +592,7 @@ def fetch_workday(entry):
         for item in postings:
             title = item.get("title", "")
             posted = parse_workday_date(item.get("postedOn", ""))
-            if not INTERN_RE.search(title) or EXCLUDE_RE.search(title) or not is_recent(posted):
+            if not INTERN_RE.search(title) or not is_recent(posted):
                 continue
             loc = item.get("locationsText") or "Unspecified"
             ext_path = item.get("externalPath", "")
@@ -606,8 +612,7 @@ def fetch_workday(entry):
                 "ats": "Workday",
                 "url": job_url,
                 "posted": posted,
-                "snippet": (desc[:220] + ("..." if len(desc) > 220 else "")) if desc else f"Direct Workday posting at {comp_name} ({loc}).",
-                "_full": desc[:2500],
+                "snippet": (desc[:260] + ("..." if len(desc) > 260 else "")) if desc else f"Direct Workday posting at {comp_name} ({loc}).",
                 **meta,
             })
         if len(postings) < limit:
@@ -625,7 +630,7 @@ def fetch_community_feed(entry):
         if not item.get("active", True):
             continue
         title = item.get("title", "")
-        if not INTERN_RE.search(title) or EXCLUDE_RE.search(title):
+        if not INTERN_RE.search(title):
             continue
         company = item.get("company_name") or item.get("company") or source_name
         locations = item.get("locations") or item.get("location") or []
@@ -647,37 +652,9 @@ def fetch_community_feed(entry):
             "url": url,
             "posted": posted,
             "snippet": f"Verified listing from {source_name} ({loc}).",
-            "_full": f"{title} {company} {loc}",
             **meta,
         })
     return jobs, None
-
-
-def ai_verify_eligibility(title: str, location: str, desc: str):
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key or not desc:
-        return None
-    prompt = (
-        "Analyze this internship posting strictly from the text below. "
-        'Reply ONLY with JSON: {"india_ok": true/false, "batch_2029_ok": true/false, "summary": "max 12 words"}.\n\n'
-        f"Title: {title}\nLocation: {location}\nDescription: {desc}"
-    )
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
-    try:
-        resp = requests.post(
-            url,
-            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
-            },
-            timeout=15,
-        )
-        if resp.status_code != 200:
-            return None
-        return json.loads(resp.json()["candidates"][0]["content"]["parts"][0]["text"])
-    except Exception:
-        return None
 
 
 def notify_telegram(new_jobs):
@@ -685,9 +662,9 @@ def notify_telegram(new_jobs):
     chat_id = os.getenv("TELEGRAM_CHAT_ID")
     if not token or not chat_id or not new_jobs:
         return
-    lines = ["🚀 *New Direct-ATS Internships*"]
+    lines = ["🚀 *New Worldwide Internships*"]
     for j in new_jobs[:12]:
-        lines.append(f"• [{j['company']} — {j['title']}]({j['url']})\n  _{j['eligibility']} | {j['batch_fit']} | {j['score']}%_")
+        lines.append(f"• [{j['company']} — {j['title']}]({j['url']})\n  _{j['category']} | {j['eligibility']} | {j['batch_fit']}_")
     try:
         requests.post(
             f"https://api.telegram.org/bot{token}/sendMessage",
@@ -748,7 +725,24 @@ def main():
             continue
         seen_urls.add(job["url"])
         seen_keys.add(norm_key)
+        unique_jobs.append(job)
 
+    # Verify links from community feeds & GlobalSearch so closed/404 roles are dropped
+    to_check = [j for j in unique_jobs if j["ats"] in ("BigTechFeed", "GlobalSearch")]
+    closed_ids = set()
+    if to_check:
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            future_map = {pool.submit(is_job_url_live, j["url"]): j["id"] for j in to_check}
+            for fut in as_completed(future_map):
+                try:
+                    if not fut.result():
+                        closed_ids.add(future_map[fut])
+                except Exception:
+                    pass
+
+    live_jobs = [j for j in unique_jobs if j["id"] not in closed_ids]
+
+    for job in live_jobs:
         fs_str = prev_seen.get(job["id"]) or now_iso
         job["first_seen"] = fs_str
         try:
@@ -758,46 +752,26 @@ def main():
             job["is_new"] = bool(prev_seen) and fs_dt >= cutoff_24h
         except ValueError:
             job["is_new"] = False
-        unique_jobs.append(job)
 
-    unique_jobs.sort(key=lambda j: (j["is_new"], j["india_friendly"], j["score"], j["posted"]), reverse=True)
+    live_jobs.sort(key=lambda j: (j["is_new"], j["india_friendly"], j["score"], j["posted"]), reverse=True)
 
-    ai_checks = 0
-    for job in unique_jobs:
-        if ai_checks >= 30:
-            break
-        if job["is_new"] and "Check" in job["batch_fit"]:
-            verdict = ai_verify_eligibility(job["title"], job["location"], job.get("_full", ""))
-            if verdict:
-                if verdict.get("batch_2029_ok"):
-                    job["batch_fit"] = "2029 Eligible (AI)"
-                if verdict.get("india_ok") and not job["india_friendly"]:
-                    job["india_friendly"] = True
-                    job["eligibility"] = "Remote Global"
-                if verdict.get("summary"):
-                    job["snippet"] = verdict["summary"]
-                ai_checks += 1
-
-    for job in unique_jobs:
-        job.pop("_full", None)
-
-    new_priority = [j for j in unique_jobs if j["is_new"] and (j["india_friendly"] or "2029" in j["grad_years"])]
+    new_priority = [j for j in live_jobs if j["is_new"] and (j["india_friendly"] or "2029" in j["grad_years"])]
     notify_telegram(new_priority)
 
-    print(f"Fetched {len(unique_jobs)} clean internships ({len(new_priority)} new priority, {ai_checks} AI-checked) across {len(tasks)} boards.")
+    print(f"Fetched {len(live_jobs)} open internships (removed {len(closed_ids)} closed/dead links) across {len(tasks)} boards.")
     if errors:
         print("DEAD_SLUGS_TO_REMOVE: " + json.dumps(sorted(errors)))
 
-    if not unique_jobs:
+    if not live_jobs:
         raise SystemExit("WARNING: 0 jobs fetched; aborting deploy so previous live site stays intact.")
 
     payload = {
         "updated_at": now_dt.strftime("%Y-%m-%d %H:%M IST"),
-        "total": len(unique_jobs),
+        "total": len(live_jobs),
         "boards_checked": len(tasks),
         "boards_skipped": len(errors),
         "skipped_sample": errors[:15],
-        "jobs": unique_jobs,
+        "jobs": live_jobs,
     }
     os.makedirs("dist", exist_ok=True)
     with open("dist/jobs.json", "w", encoding="utf-8") as f:
