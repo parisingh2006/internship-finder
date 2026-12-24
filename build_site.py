@@ -424,8 +424,9 @@ def fetch_workday(entry):
                 if not d_err and isinstance(detail, dict):
                     desc = strip_html((detail.get("jobPostingInfo") or {}).get("jobDescription", ""))
             meta = score_and_tag(comp_name, title, loc, desc or title)
+            clean_path = re.sub(r"\W+", "", ext_path)[-16:]
             jobs.append({
-                "id": f"wd-{tenant}-{re.sub(r'\\W+', '', ext_path)[-16:]}",
+                "id": f"wd-{tenant}-{clean_path}",
                 "company": comp_name,
                 "title": title,
                 "location": loc,
@@ -462,8 +463,10 @@ def fetch_community_feed(entry):
         if not is_recent(posted):
             continue
         meta = score_and_tag(company, title, loc, f"{title} {company} {loc}")
+        clean_company = re.sub(r"\W+", "", company.lower())
+        clean_title = re.sub(r"\W+", "", title.lower())[:18]
         jobs.append({
-            "id": f"cf-{re.sub(r'\\W+', '', company.lower())}-{re.sub(r'\\W+', '', title.lower())[:18]}",
+            "id": f"cf-{clean_company}-{clean_title}",
             "company": company,
             "title": title,
             "location": loc,
